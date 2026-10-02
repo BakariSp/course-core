@@ -1,0 +1,111 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer: C
+    explain: 两条路都拦得住：`make_settings` 造的时候就检查，`set_max_students` 改之前也检查，非法值进不去。但字典本身是对外开着的——任何一个手上拿着 `settings` 的代码，都能直接写 `settings['max_students']
+      = 0`，一下绕过那两道检查。这就是「数据放在字典里、检查散在外面的函数里」的毛病：约束只挂在某几条路上，不挂在数据身上。对象把数据和操作它的函数打包在一起，就是为了让「改这个数据」只有一条入口，谁也绕不过那唯一的入口。
+    parts:
+    - concept: prog.data.object-metaphor
+      misconception: raises_error_counts_as_bypass
+    - concept: prog.data.object-metaphor
+      misconception: calling_function_is_bypass
+    - concept: prog.data.object-metaphor
+    - concept: prog.data.dict
+      misconception: constraint_key_confused
+  q2:
+    blanks:
+    - - a['deposit'](5)
+      - a["deposit"](5)
+    - - a['check_balance']()
+      - a["check_balance"]()
+    explain: 答案是 `a['deposit'](5)` 和 `a['check_balance']()`。分派字典的用法是两步：先按下标（消息名）取出那个函数，再调用它。取出来的函数不需要你再把 `a` 传一遍——讲义里那些函数早就把「是哪个账户」这件事关在自己身上了，这正是分派字典能替代点表达式的原因。读余额也一样走消息（`'check_balance'`），而不是绕开消息直接去读字典里某个
+      key。
+    parts:
+    - concept: prog.data.dispatch-dict
+      misconception: dispatch_dict_takes_self
+    - concept: prog.data.dict
+      misconception: balance_read_is_dict_lookup
+  q3:
+    answer: A
+    explain: class 语句本身是一条要**执行**的语句：执行它的时候，Python 造出一个类对象，把函数体里定义的函数（包括 `__init__`）挂在它身上，再把名字 `Config` 绑定到这个类对象上。`__init__`
+      的函数体这时候一行都没跑——它要等 `Config('serve')` 这种调用、真的要造实例的时候才被调起来。所以此刻内存里只有一个类对象，没有实例。
+    parts:
+    - concept: prog.oop.class-statement
+    - concept: prog.oop.class-statement
+      misconception: class_statement_creates_instance
+    - concept: prog.oop.class-statement
+      misconception: class_created_lazily
+    - concept: prog.oop.constructor-init
+      misconception: init_runs_at_class_statement
+  q4:
+    blanks:
+    - - '4'
+    - - '1'
+    - - 'True'
+    - - 'False'
+    explain: '`__init__` 里 `self.workers = workers` 收到什么就存什么：`Config(''serve'', 4)` 让它收到 4，所以 `c.workers` 是 4；`Config(''worker'')`
+      没给第二个实参，形参就用默认值 1（`workers=1`），所以 `d.workers` 是 1。`e = c` 没有造新对象，只是把名字 `e` 绑到 `c` 已经指着的那个对象上，所以 `c is e` 真；`Config(''worker'')`
+      又造了一个新对象，`c is d` 假。`is` 比的是「是不是同一个对象」，不是「里面的值一不一样」——就算两个实例的属性值完全相同，`c is d` 也还是假。'
+    parts:
+    - concept: prog.oop.instance-attribute
+    - concept: prog.oop.constructor-init
+      misconception: default_arg_not_applied
+    - concept: prog.oop.object-identity
+    - concept: prog.oop.object-identity
+      misconception: is_compares_contents
+  q5:
+    blanks:
+    - - '60'
+    - - '90'
+    explain: 点表达式找名字的顺序是：先看这个实例自己的属性里有没有，没有才去类属性里找。`t1.timeout = 60` 这一句是在 `t1` 这个**实例**上新建了一个实例属性 timeout，从此 `t1` 一找 timeout
+      在自己身上就找到了，后面两次改类属性都轮不到它，所以 `t1.timeout` 读到 60。`t2` 自己身上没有 timeout，每次都落到类属性上，所以读到类属性最后被设成的值 90。两个实例互不影响，正是因为「在实例上赋值」只改那个实例自己的属性表。
+    parts:
+    - concept: prog.oop.attribute-lookup
+      misconception: class_attr_write_changes_instances
+    - concept: prog.oop.class-attribute
+      misconception: instance_write_writes_class
+  q6:
+    explain: '要点有三个：`__init__` 里用 `self.xxx = ...` 给**这个实例**建属性——`self.balance = 0` 是在实例自己的属性表（`vars(a)` / `a.__dict__`）里建
+      balance，而不是在类体里写 `balance = 0`（那是类属性，所有实例共用）。因此测试 `vars(a) == {''holder'': ''Kirk'', ''balance'': 0}` 能看出新账户自己的属性表里确实有这两项，`''balance''
+      not in vars(Account)` 能看出 balance 没被留在类上。方法里的 `self` 就是「这次调用是哪个实例在动」，所以 `self.balance = self.balance + amount` 改的永远是这一个实例自己的余额，另一个实例不受影响。`withdraw`
+      里那条「不能取超过余额」的规则写在方法里面，是唯一能改余额的入口之一，外面的调用绕不过去。'
+    solution: "class Account:\n    \"\"\"一个账户：余额和能改余额的操作打包在一起。\n\n    - __init__(self, holder)：把 self.holder 设成 holder，self.balance\
+      \ 设成 0\n    - deposit(self, amount)：把 amount 加进 self.balance，返回新的 balance\n    - withdraw(self, amount)：如果 amount 比\
+      \ self.balance 大，余额不变并返回字符串 'Insufficient funds'；\n      否则从 self.balance 里减掉 amount，返回新的 balance\n    \"\"\"\n\n  \
+      \  def __init__(self, holder):\n        self.holder = holder\n        self.balance = 0\n\n    def deposit(self, amount):\n\
+      \        self.balance = self.balance + amount\n        return self.balance\n\n    def withdraw(self, amount):\n    \
+      \    if amount > self.balance:\n            return 'Insufficient funds'\n        self.balance = self.balance - amount\n\
+      \        return self.balance\n"
+  q7:
+    blanks:
+    - - __dict__
+    - - attributes
+    - - new
+      - '''new'''
+    explain: Python 把实例属性放在实例的 `__dict__` 里，这和 `obj_system.py` 里 `make_instance` 手上那个 `attributes` 字典是同一回事：都是「这个实例自己的属性」那张表。类也是分派字典，但比实例多响应一条
+      `'new'` 消息——`Account['new']('Kirk')` 会先造出一个新实例，再把参数喂给 `__init__` 给它设初始属性（自己实现的那套里，这一步由 `init_instance` 负责）。所以 Python
+      的 `Account('Kirk')` 和手写的 `Account['new']('Kirk')` 说的是同一件事。
+    parts:
+    - concept: prog.oop.instance-dict
+    - concept: prog.oop.make-instance
+      misconception: attributes_is_ordinary_attribute
+    - concept: prog.oop.make-class
+      misconception: new_message_is_init
+  q8:
+    explain: '`history = []` 写在类体里、方法外面，它是类属性：整个类只有这一个列表。`add` 里写的是 `self.history.append(message)`——这是「取属性再调方法」，不是赋值，所以属性解析顺着实例往上找到类属性那个列表，然后往里追加。第一个用户追加的东西，第二个用户看到的还是同一个列表，于是串了。`self.user
+      = user` 不一样，那是赋值语句，会在实例自己的属性表里建一个 user，所以每个用户的 user 是各自独立的。修法是在 `__init__` 里加一行 `self.history = []`：赋值给 `self.history`
+      会在这个实例上建自己的列表，从此每个会话各用各的。（这也是 AI 写代码最常犯的一类错：可变对象放在类属性里当共享状态。）'
+    rubric:
+    - 指出 `history = []` 写在方法外面，是类属性，属于类、所有实例共用那一个列表（0.3）
+    - 指出 `self.history.append(message)` 并没有在实例上新建绑定，属性解析找到的是类属性那个列表，改的是大家共用的同一个（0.3）
+    - 对比 `self.user = user` 这种「在实例上赋值」的写法会建出实例属性，所以 user 不串、history 串（0.2）
+    - 修法：在 `__init__` 里写 `self.history = []`，让每个实例有自己的历史列表（0.2）
+    parts:
+    - concept: prog.oop.class-attribute
+      misconception: class_attr_is_per_instance
+    - concept: prog.oop.attribute-lookup
+      misconception: append_creates_instance_attr
+    - concept: prog.oop.instance-attribute
+    - concept: prog.oop.instance-attribute
+      misconception: fix_at_add_instead_of_init

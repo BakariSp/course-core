@@ -15,6 +15,10 @@ nodes:
     - id: prog.lang.primitive_expression
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      assign_target_is_expression:
+        desc: 把赋值语句左边那个名字当成要被求值的表达式
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.lang.call_expression:
     title: 调用表达式
     desc: 操作符写在括号之前、括号里是逗号分隔的操作数的复合表达式，求值时把函数应用到参数上得到返回值。
@@ -23,6 +27,10 @@ nodes:
     - id: prog.lang.expression
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      inner_operands_become_outer_operands:
+        desc: 把内层调用 min(2, -5) 的参数 2 和 -5 直接当成外层 max 的操作数，跳过了「先把内层调用算成一个值」这一步
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.lang.import:
     title: 模块与 import 语句
     desc: 模块是一组函数和其他量的集合；import 语句指定模块名和其中要用的属性名，把它们取到当前程序里使用。
@@ -31,6 +39,10 @@ nodes:
     - id: prog.lang.call_expression
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      import_star_equivalent:
+        desc: 以为 `import math` 和 `from math import *` 是一回事，都会把模块里的名字直接搬进当前文件
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.env.name_binding:
     title: 绑定与赋值语句
     desc: 绑定是名字和值之间的关联；赋值语句用等号左边的名字和右边的表达式建立或改写这条关联。
@@ -55,6 +67,10 @@ nodes:
     - id: prog.env.name_binding
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      rebinding_not_noticed:
+        desc: 以为 `max = 10` 只是让一个新名字有值，没意识到它把已有的名字 max 重新绑定、这个名字不再指向原来的函数
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.eval.call_rule:
     title: 嵌套表达式的求值规则
     desc: 求值调用表达式分两步：先求值操作符和各操作数子表达式，再把函数应用到参数上；这条规则递归地用下去。
@@ -66,6 +82,10 @@ nodes:
     - id: prog.env.environment
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      outer_before_inner:
+        desc: 以为先算靠外层的调用（比如 add(10, mul(2, 3))），没意识到这个调用自己的操作数要先各自算成一个值，所以最里面的 mul(2, 3) 最先算
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.eval.primitive_cases:
     title: 数字与名字的求值
     desc: 递归求值到底时的两种基本情况：数字求值得到它表示的数，名字求值得到它在当前环境里绑定的值。
@@ -90,6 +110,10 @@ nodes:
     - id: prog.env.name_binding
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      assignment_has_value:
+        desc: 以为赋值语句也会被求值出一个值（觉得 `x = 1` 的值就是 1）
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.func.pure_function:
     title: 纯函数
     desc: 只根据参数返回一个值的函数：除返回值外不产生别的影响，同样的参数总是返回同样的值。
@@ -106,6 +130,10 @@ nodes:
     - id: prog.func.pure_function
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      inner_print_prints_nothing:
+        desc: 以为内层 print(...) 只负责产生一个 None，不会真的在屏幕上打出一行
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.func.print:
     title: print 与 None
     desc: print 的副作用是把参数输出到屏幕，它的返回值总是 None（表示“什么都没有”的特殊值）。
@@ -114,6 +142,16 @@ nodes:
     - id: prog.func.non_pure_function
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      print_returns_argument:
+        desc: 以为 print(4) 的返回值是 4，把「打印在屏幕上的东西」当成「这次调用算出来的值」
+        by: 20261002-222656-prog-02-functions-q-r2
+      none_cannot_be_printed:
+        desc: 以为 print 的参数不能是 None，所以 print(print(4), 5) 会报错
+        by: 20261002-222656-prog-02-functions-q-r2
+      none_plus_none_is_none:
+        desc: 以为 None + None 会算出 None（或把它当 0），而不是直接抛 TypeError，所以以为程序还能跑下去
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.func.def_statement:
     title: def 语句
     desc: 创建（定义）一个新的用户定义函数并把它绑定到一个名字上的语句；整个语句被当作一步处理。
@@ -133,6 +171,13 @@ nodes:
     - id: prog.func.def_statement
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      parameter_binds_to_call_expression:
+        desc: 以为形参绑的是括号里写的那段文字（比如 x 绑到 `add(2, 5)` 这个表达式本身），而不是把它先算出来的那个值
+        by: 20261002-222656-prog-02-functions-q-r2
+      parameter_binds_to_caller_name:
+        desc: 把形参 x 绑到调用处括号里写的那个名字（写成 x = b）或另一个实参的值（写成 x = 3），而不是这次调用真正传进来的值 5
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.func.user_defined_function:
     title: 用户定义函数
     desc: 解释器里本来没有、由 def 语句创建出来的函数，它表示一段复合操作。
@@ -141,6 +186,10 @@ nodes:
     - id: prog.func.def_statement
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      return_and_print_interchangeable:
+        desc: 以为在函数体里打印和用 return 交回值是一回事，怎么写都不影响调用者拿到的结果
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.func.signature:
     title: 函数签名
     desc: 对一个函数形式参数的描述，也就是函数的名字和它允许接受的参数个数。
@@ -157,6 +206,16 @@ nodes:
     - id: prog.env.environment
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      one_frame_per_def:
+        desc: 以为一个 def 只对应一个局部帧、每次调用共用它，所以嵌套调用时数不出每次调用都会新建一个局部帧
+        by: 20261002-222656-prog-02-functions-q-r2
+      callee_frame_replaces_caller:
+        desc: 以为进入被调用函数之后调用者的帧就消失了，栈上任何时刻只剩一个帧
+        by: 20261002-222656-prog-02-functions-q-r2
+      call_stack_order_reversed:
+        desc: 把调用栈的顺序写反了，从最外层（全局帧）开始一行一行往最内层写
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.func.applying_user_function:
     title: 应用用户定义函数
     desc: 先新建一个只属于这次调用的局部帧、把实参绑定到形参名上，再在这个帧排头组成的环境里执行函数体。
@@ -187,6 +246,16 @@ nodes:
     - id: prog.env.name_evaluation
       kind: required
       by: 20261002-192721-prog-02-functions-r1
+    misconceptions:
+      local_binding_writes_global:
+        desc: 以为函数体里的形参名和外面同名的名字是同一个绑定，函数里用一次就把外面的值也改了
+        by: 20261002-222656-prog-02-functions-q-r2
+      parameter_shadow_ignored:
+        desc: 以为函数体里的名字 rate 会一路查到全局帧，忽略了形参在局部帧里遮蔽了它
+        by: 20261002-222656-prog-02-functions-q-r2
+      reusing_name_is_error:
+        desc: 以为外面已经有一个 rate，再拿 rate 当形参名会报重复定义
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.env.environment_diagram:
     title: 环境图
     desc: 把程序某一刻的环境画成的图：帧画成盒子、框里写名字到值的绑定，函数画成 func 开头的一行。
@@ -221,10 +290,24 @@ nodes:
     title: 字典（dict）
     desc: Python 里把「键 → 值」成对存起来的一类值，用 d['key'] 取值、d['key'] = value 存值。
     kind: concept
+    misconceptions:
+      balance_read_is_dict_lookup:
+        desc: 以为读余额应该直接下标读字典里的某个 key，而不是走消息
+        by: 20261002-231516-prog-03-objects-q-r1
+      constraint_key_confused:
+        desc: 以为字典里随便哪个 key 被改掉都算「这条约束守不住」
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.data.object-metaphor:
     title: 对象（object）
     desc: 把数据值和行为打包在一起的一类值：既有属性又有方法，两者都用点号访问。
     kind: concept
+    misconceptions:
+      calling_function_is_bypass:
+        desc: 以为只要把不合法的新值传进某个函数就算绕过了约束，没注意那条路被 if 挡住了
+        by: 20261002-231516-prog-03-objects-q-r1
+      raises_error_counts_as_bypass:
+        desc: 把「函数里检查到不合法就报错拦住」当成约束被绕过
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.data.dispatch-dict:
     title: 分派字典
     desc: 键为字符串消息、值为函数或数据的字典，用消息名取出行为来执行。
@@ -233,6 +316,10 @@ nodes:
     - id: prog.data.dict
       kind: required
       by: 20261002-192754-prog-03-objects-r2
+    misconceptions:
+      dispatch_dict_takes_self:
+        desc: 以为从分派字典里取出来的函数还要自己再传一遍账户进去
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.oop.class-instance:
     title: 类与实例
     desc: 类是某个类型所有对象的模板，每个对象是某个类的实例，创建实例叫实例化。
@@ -249,6 +336,13 @@ nodes:
     - id: prog.oop.class-instance
       kind: required
       by: 20261002-192754-prog-03-objects-r2
+    misconceptions:
+      class_created_lazily:
+        desc: 以为类对象要等第一次写 Config(...) 的时候才被创建
+        by: 20261002-231516-prog-03-objects-q-r1
+      class_statement_creates_instance:
+        desc: 以为 class 语句执行完就已经顺带造好一个实例
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.oop.constructor-init:
     title: __init__（构造函数）
     desc: 类里负责初始化新对象的方法，实例化时自动执行，self 绑定刚创建出来的对象。
@@ -257,6 +351,13 @@ nodes:
     - id: prog.oop.class-statement
       kind: required
       by: 20261002-192754-prog-03-objects-r2
+    misconceptions:
+      default_arg_not_applied:
+        desc: 以为调用时没传 workers，实例上就不会有 workers 这个属性（或者它是 None）
+        by: 20261002-231516-prog-03-objects-q-r1
+      init_runs_at_class_statement:
+        desc: 以为 class 语句执行的时候 __init__ 的函数体已经跑过了
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.oop.instance-attribute:
     title: 实例属性
     desc: 绑定在某个具体对象上的「名字—值」对，只属于这个对象，不同实例互相独立。
@@ -265,6 +366,10 @@ nodes:
     - id: prog.oop.class-instance
       kind: required
       by: 20261002-192754-prog-03-objects-r2
+    misconceptions:
+      fix_at_add_instead_of_init:
+        desc: 以为在 add 里清一下历史、或把类属性那行删掉就能修好串用户的问题
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.oop.method:
     title: 方法
     desc: 定义在类里、作用于该类对象的函数，用点号在某个实例上被调用。
@@ -311,6 +416,13 @@ nodes:
     - id: prog.oop.class-statement
       kind: required
       by: 20261002-192754-prog-03-objects-r2
+    misconceptions:
+      class_attr_is_per_instance:
+        desc: 以为类属性是每个实例各有一份
+        by: 20261002-231516-prog-03-objects-q-r1
+      instance_write_writes_class:
+        desc: 以为在某个实例上赋值是写进类里、会影响别的实例
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.oop.attribute-lookup:
     title: 属性的名字解析
     desc: 点表达式取属性时先在实例属性里找，找不到再到类里找，是函数就返回绑定方法。
@@ -322,6 +434,13 @@ nodes:
     - id: prog.oop.bound-method
       kind: required
       by: 20261002-192754-prog-03-objects-r2
+    misconceptions:
+      append_creates_instance_attr:
+        desc: 以为 self.history.append(...) 会在实例上新建一个属于自己的 history
+        by: 20261002-231516-prog-03-objects-q-r1
+      class_attr_write_changes_instances:
+        desc: 以为改类属性会把实例上已经设过的同名实例属性也一起改掉
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.oop.object-identity:
     title: 对象身份（is / is not）
     desc: 用户定义类的每个实例身份唯一：同样参数实例化两次得到两个不同对象，赋值不创建新对象。
@@ -330,6 +449,10 @@ nodes:
     - id: prog.oop.class-instance
       kind: required
       by: 20261002-192754-prog-03-objects-r2
+    misconceptions:
+      is_compares_contents:
+        desc: 以为 is 比的是两个对象里面的值一不一样
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.oop.implementing-object-system:
     title: 用函数和字典实现对象系统
     desc: 给实例、类、基类各做一个分派字典并互相传消息，就能复现内置对象系统的核心功能。
@@ -346,6 +469,10 @@ nodes:
     - id: prog.oop.implementing-object-system
       kind: required
       by: 20261002-192754-prog-03-objects-r2
+    misconceptions:
+      attributes_is_ordinary_attribute:
+        desc: 以为 attributes 是挂在实例身上的一个普通属性名
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.oop.bind-method:
     title: bind_method
     desc: 把函数变成绑定方法：调用时把 instance 插在参数列表最前面，这就是 self 的由来。
@@ -365,6 +492,10 @@ nodes:
     - id: prog.oop.make-instance
       kind: required
       by: 20261002-192754-prog-03-objects-r2
+    misconceptions:
+      new_message_is_init:
+        desc: 以为类里负责造新实例的那条消息就叫 '__init__'
+        by: 20261002-231516-prog-03-objects-q-r1
   prog.oop.init-instance:
     title: init_instance
     desc: 先 make_instance 造实例，再取出 __init__ 并调用它，最后返回这个实例。
@@ -407,6 +538,10 @@ nodes:
     - id: prog.py.source-code
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      script_file_is_the_program:
+        desc: 以为被启动的程序是 .py 文件本身，而不是读它的解释器
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.py.statement-expression:
     title: 语句与表达式
     desc: 语句和表达式是 Python 代码的两类组成部分：语句描述要做的动作，表达式描述一次计算。
@@ -423,6 +558,10 @@ nodes:
     - id: prog.py.statement-expression
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      two_pass_execution:
+        desc: 以为解释器先把整份文件的表达式都求值完、再统一执行语句，而不是一行一行边求值边执行
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.py.invoking-interpreter:
     title: 启动解释器
     desc: 在终端里用 python（Windows 上也可以 py）把解释器跑起来：不带文件名进入交互模式，带脚本文件名就读那个文件。
@@ -455,6 +594,10 @@ nodes:
     - id: prog.py.statement-expression
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      rebinding_does_not_take_effect:
+        desc: 以为重新赋值不会改变一个名字后面读到的值
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.py.name-binding:
     title: 名字绑定
     desc: 让一个名字指向某个对象的操作；名字本身不是对象，名字通过绑定指到对象上。
@@ -463,6 +606,19 @@ nodes:
     - id: prog.py.assignment
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      copy_follows_rebinding:
+        desc: 以为 `COPY = NAME` 之后 NAME 再重新绑定，COPY 也会跟着变成新值
+        by: 20261002-215511-prog-01-runtime-q-r1
+      names_live_in_disk_files:
+        desc: 以为内存里的名字绑定住在磁盘文件里，会话退出时会把它从文件里删掉
+        by: 20261002-215511-prog-01-runtime-q-r1
+      printed_line_order_confused:
+        desc: 把两次 print 的输出顺序和两次绑定的先后弄混
+        by: 20261002-215511-prog-01-runtime-q-r1
+      binding_created_before_rhs_evaluated:
+        desc: 以为 `result = combine(3, 5)` 一开始执行就在全局帧里放好了 result 这个名字（只是还没定值），没意识到要等右边整个算完之后才新建这个绑定
+        by: 20261002-222656-prog-02-functions-q-r2
   prog.py.object:
     title: 对象
     desc: 把数据和操作这些数据的逻辑捆在一起的东西；在 Python 里一个值就是一个对象。
@@ -471,6 +627,10 @@ nodes:
     - id: prog.py.name-binding
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      mutable_objects_survive_exit:
+        desc: 以为列表这种可变对象能跨解释器退出保留下来，只有不可变对象会消失
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.py.process:
     title: 进程
     desc: 主机上正在运行的一个程序，也是主机分配给这个程序的那套资源（内存、打开的文件等）；进程之间互相隔离，不共用内存。
@@ -479,6 +639,10 @@ nodes:
     - id: prog.py.interpreter
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      module_shared_across_processes:
+        desc: 以为同一个模块（或模块级变量）在多个进程之间是同一份内存
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.py.runtime:
     title: runtime（运行时）
     desc: 一个 Python 程序跑起来之后才存在的那一切：正在运行的进程、里面加载起来的解释器、内存里的名字和对象，以及它这次运行的状态；程序一结束，runtime 就没了。
@@ -498,6 +662,10 @@ nodes:
     - id: prog.py.script-file
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      running_interpreter_reloads_files:
+        desc: 以为正在跑的解释器会自动重新读你改过的 .py 文件
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.py.import-statement:
     title: import 语句
     desc: 把一个模块里的定义取出来，把相应的名字绑定到你当前这个文件里。
@@ -506,6 +674,16 @@ nodes:
     - id: prog.py.module
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      import_dumps_names_into_current_file:
+        desc: 以为 import store 会把 store.py 里的名字直接搬进当前文件、可以不带前缀使用
+        by: 20261002-215511-prog-01-runtime-q-r1
+      import_restores_a_variable:
+        desc: 以为可以 import 一个普通变量名，把它从上一个会话里拿回来
+        by: 20261002-215511-prog-01-runtime-q-r1
+      import_runs_nothing:
+        desc: 以为 import 只是登记一下模块，被导入文件里的顶层代码不会执行
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.py.standard-library:
     title: 标准库
     desc: 随 Python 解释器一起安装的一批现成模块，不用自己写、import 就能用。
@@ -522,6 +700,13 @@ nodes:
     - id: prog.py.module
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      module_rebuilt_per_request:
+        desc: 以为每个请求都会重新 import、重新创建模块级变量
+        by: 20261002-215511-prog-01-runtime-q-r1
+      reimport_reruns_module:
+        desc: 以为同一个会话里第二次 import 会把模块文件再执行一遍
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.py.argv:
     title: sys.argv
     desc: sys 模块里的一个列表，元素是字符串：解释器把脚本名和它后面的参数依次放进这个列表。
@@ -530,6 +715,13 @@ nodes:
     - id: prog.py.script-file
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      argument_becomes_variable:
+        desc: 以为命令行参数会自动变成程序里一个同名变量
+        by: 20261002-215511-prog-01-runtime-q-r1
+      argv_index_starts_at_one:
+        desc: 以为 sys.argv 从 1 开始数第一个参数，觉得第一个位置放的就是参数
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.py.dunder-name-main:
     title: 'if __name__ == "__main__":'
     desc: 一个惯用判断：模块被当脚本直接运行时 __name__ 是字符串 '__main__'，被 import 时是模块名；于是写在它里面的代码只在直接运行时执行。
@@ -538,7 +730,282 @@ nodes:
     - id: prog.py.module
       kind: required
       by: 20261002-194358-prog-01-runtime-r4
+    misconceptions:
+      main_guard_shares_state:
+        desc: 以为把初始化写进 `if __name__ == "__main__":` 就能让多个进程共享同一份状态
+        by: 20261002-215511-prog-01-runtime-q-r1
+      name_main_is_always_main:
+        desc: 以为 __name__ 不管怎么运行都等于 "__main__"
+        by: 20261002-215511-prog-01-runtime-q-r1
   prog.shell.redirect:
     title: 重定向 >
     desc: shell 的一个符号：把一条命令的输出写进一个文件（不存在就新建，已存在就覆盖），这样输出就不只是从屏幕上闪过、而是留在磁盘上。
     kind: term
+    misconceptions:
+      line_order_ignored:
+        desc: 以为往文件里写两行时顺序无所谓
+        by: 20261002-215511-prog-01-runtime-q-r1
+      overwrite_instead_of_append:
+        desc: 以为 `>` 和 `>>` 一样是追加，或以为用 `>` 不会清掉文件里原来的内容
+        by: 20261002-215511-prog-01-runtime-q-r1
+  prog.module.script:
+    title: script（脚本）
+    desc: 写在文件里的 Python 源代码，用解释器执行这个文件的方式运行；和一行行敲进交互式解释器相对。
+    kind: concept
+  prog.module.module:
+    title: module（模块）
+    desc: 一个包含 Python 定义和语句的文件，文件名就是模块名加上 .py 后缀；里面的定义可以被别的模块 import 使用。
+    kind: concept
+    requires:
+    - id: prog.module.script
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      module_name_with_hyphen:
+        desc: 以为文件名里的下划线在模块名里要写成连字符（teaching-agent），觉得文件名和模块名是两套写法
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.import:
+    title: import
+    desc: 加载另一个模块并把它绑定到当前命名空间的一个名字上的语句；import fibo 只把 fibo 这个名字加进来。
+    kind: term
+    requires:
+    - id: prog.module.module
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      import_binds_submodule_name:
+        desc: 以为 `import studykit.report` 之后当前文件里多了 report 这个名字，可以不带前缀直接写 report.render(...)
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.from_import:
+    title: from ... import ...
+    desc: import 语句的变体：把指定模块里的名字直接导入当前命名空间，调用时不用写模块名前缀。
+    kind: term
+    requires:
+    - id: prog.module.import
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      from_import_needs_prefix:
+        desc: 以为 `from studykit.report import render` 之后调用时还要写完整前缀（studykit.report.render(cards)）
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.namespace:
+    title: namespace（命名空间）
+    desc: 从名字到对象的映射；不同命名空间里的名字彼此无关，所以两个模块可以各定义一个同名函数而不冲突。
+    kind: concept
+    requires:
+    - id: prog.module.module
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+  prog.module.search_path:
+    title: sys.path
+    desc: 一个字符串列表，也是解释器 import 模块时的查找路径：在其中每个目录里找名为 模块名.py 的文件。
+    kind: term
+    requires:
+    - id: prog.module.import
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      module_name_is_bare_filename:
+        desc: 把模块名当成文件名去掉 .py 就行，以为解释器会去所有目录按这个名字找，所以不用带包名
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.executable_statements:
+    title: executable statements（模块里的可执行语句）
+    desc: 模块文件里除了函数定义以外的可执行语句，用途是初始化模块，只在模块名第一次出现在 import 里时执行一次。
+    kind: concept
+    requires:
+    - id: prog.module.import
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      module_level_code_is_lazy:
+        desc: 以为模块顶层写下的语句只是定义、要等函数被调用才执行，所以 import 时不会真的读文件
+        by: 20261002-234415-prog-04-modules-q-r2
+      import_runs_nothing:
+        desc: 以为 import 只是登记一下模块，被导入文件里的顶层代码不会执行
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.import_once:
+    title: importlib.reload()
+    desc: 一个模块在每个解释器会话里只被导入一次；改了模块要重启解释器，或只重载这一个模块。
+    kind: term
+    requires:
+    - id: prog.module.import
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    - id: prog.module.executable_statements
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      reimport_reruns_module:
+        desc: 以为同一个会话里第二次 import 会把模块文件再执行一遍
+        by: 20261002-234415-prog-04-modules-q-r2
+      running_interpreter_reloads_files:
+        desc: 以为正在跑的解释器会自动重新读你改过的 .py 文件
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.dir:
+    title: dir()
+    desc: 内置函数，查看一个模块定义了哪些名字；不带参数时列出当前已定义的名字。
+    kind: term
+    requires:
+    - id: prog.module.module
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      dir_takes_string:
+        desc: 以为 dir() 要传模块名字符串，写成 dir("studykit.report")，而不是把模块对象传进去
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.name_dunder:
+    title: __name__
+    desc: 每个模块里的全局变量，值是模块名这个字符串；文件被当作主文件直接运行时值是 "__main__"。
+    kind: term
+    requires:
+    - id: prog.module.module
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      name_is_module_name:
+        desc: 以为直接运行一个文件时 __name__ 就是模块名（study），只有交互式里才是 __main__
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.run_as_script:
+    title: python 文件名 <参数>
+    desc: 用 python 加上文件名运行一个模块，代码被从头执行；脚本名和参数变成字符串列表放在 sys.argv 里。
+    kind: skill
+    requires:
+    - id: prog.module.name_dunder
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    - id: prog.module.executable_statements
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+  prog.module.main_module:
+    title: main module（主模块）
+    desc: 解释器在顶层直接执行的那批语句所属的模块，它的 __name__ 是 "__main__"。
+    kind: concept
+    requires:
+    - id: prog.module.module
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    - id: prog.module.name_dunder
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+  prog.module.sys_argv:
+    title: sys.argv
+    desc: 字符串列表，第一项是脚本名，后面是传给脚本的参数。
+    kind: term
+    requires:
+    - id: prog.module.run_as_script
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      argv_includes_interpreter:
+        desc: 以为 sys.argv 的第一项是启动用的解释器命令（python），脚本名排在它后面
+        by: 20261002-234415-prog-04-modules-q-r2
+      argv_index_starts_at_one:
+        desc: 以为 sys.argv 从 1 开始数第一个参数，觉得第一格放的就是参数、不含脚本名
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.main_guard:
+    title: 'if __name__ == "__main__":'
+    desc: 把「只在直接运行时才该跑」的代码包在缩进下面，被 import 时不执行。
+    kind: skill
+    requires:
+    - id: prog.module.run_as_script
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+  prog.module.entry_file:
+    title: 入口文件
+    desc: 被 python 直接运行的那个 .py 文件（它的 __name__ 是 "__main__"），程序从它开始执行，它 import 别的模块来用。
+    kind: term
+    requires:
+    - id: prog.module.main_module
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    - id: prog.module.run_as_script
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+  prog.module.package:
+    title: package（包）
+    desc: 用点号模块名组织起来的一组模块：A.B 表示包 A 里的子模块 B，在文件系统里就是目录和目录里的 .py 文件。
+    kind: concept
+    requires:
+    - id: prog.module.module
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    - id: prog.module.search_path
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+  prog.module.init_py:
+    title: __init__.py
+    desc: 让 Python 把一个目录当成包的文件；最简单可以只是空文件，也可以放初始化代码。
+    kind: term
+    requires:
+    - id: prog.module.package
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      init_py_holds_module_code:
+        desc: 以为 __init__.py 是这个包存放代码的地方，包里的模块文件会被自动复制进它里面
+        by: 20261002-234415-prog-04-modules-q-r2
+      init_py_names_not_reachable:
+        desc: 以为 import 包里的子模块不会带出 __init__.py 里定义的名字，所以读不到包自己的常量
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.package_import_forms:
+    title: import 包.子模块
+    desc: 从包里导入子模块的三种写法（import sound.effects.echo / from sound.effects import echo / from sound.effects.echo import 名字）以及各自要用的调用名字。
+    kind: skill
+    requires:
+    - id: prog.module.package
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    - id: prog.module.from_import
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+  prog.module.intra_package:
+    title: intra-package references（包内互相导入）
+    desc: 同一包里的模块互相导入时可以用绝对导入，也可以用前导点号写的相对导入（一个点当前包、两个点父包）。
+    kind: skill
+    requires:
+    - id: prog.module.package
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    - id: prog.module.import
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      relative_import_works_anywhere:
+        desc: 以为相对导入只看文件在磁盘上的位置，所以在被直接运行的文件里也能用点号开头的导入
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.import_error:
+    title: ImportError
+    desc: 导入失败时抛出的异常：名字既不是包里定义的、也找不到同名模块时抛出；直接运行的脚本里用相对导入也会抛。
+    kind: term
+    requires:
+    - id: prog.module.package_import_forms
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      dot_import_looked_up_as_name:
+        desc: 把 `from .agents import ...` 里的点号当成普通名字的一部分去查，以为报的错是 NameError
+        by: 20261002-234415-prog-04-modules-q-r2
+  prog.module.import_graph:
+    title: import 关系（依赖方向）
+    desc: 一个文件 import 了谁，就说明它用到了谁：A import B 就是一条 A 依赖 B 的边；把项目的 import 语句列出来就能看出依赖方向对不对。
+    kind: concept
+    requires:
+    - id: prog.module.import
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    - id: prog.module.from_import
+      kind: required
+      by: 20261002-233214-prog-04-modules-r4
+    - id: prog.module.package_import_forms
+      kind: helpful
+      by: 20261002-233214-prog-04-modules-r4
+    misconceptions:
+      normal_direction_called_reversed:
+        desc: 没先看规定的箭头方向，把「上层 import 下层」也当成方向反了
+        by: 20261002-234415-prog-04-modules-q-r2
+      unused_import_not_dependency:
+        desc: 以为没被调用到的 import 不构成依赖边，所以留着无所谓
+        by: 20261002-234415-prog-04-modules-q-r2
+      standard_library_import_counts_as_edge:
+        desc: 把 `import json` 这种标准库的 import 也算成项目内部的依赖边，以为底层模块连标准库都不许 import
+        by: 20261002-234415-prog-04-modules-q-r2

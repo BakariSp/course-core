@@ -1,0 +1,147 @@
+schema_version: 1
+unit: prog-02-functions
+title: 单元题：值、名字、函数与调用栈（prog-02-functions）
+source: prog-02-functions 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: prog.lang.call_expression
+  level: 1
+  prompt: '程序里要算这条调用表达式（`max` 返回参数里较大的那个，`min` 返回较小的那个）：
+
+
+    ```python
+
+    max(min(2, -5), 7)
+
+    ```
+
+
+    下面哪一句说得对？'
+  options:
+  - 外层调用的操作符是 `max`，两个操作数是 `min(2, -5)` 和 `7`；整个表达式的值是 `7`
+  - 外层调用的操作符是 `max`，两个操作数是 `2` 和 `7`；整个表达式的值是 `7`
+  - 外层调用的操作符是 `min`，两个操作数是 `2` 和 `-5`；整个表达式的值是 `-5`
+  - 外层调用的操作符是 `max`，两个操作数是 `min(2, -5)` 和 `7`；整个表达式的值是 `-5`
+- id: q2
+  checker: choice
+  concept: prog.lang.import
+  level: 1
+  prompt: '程序开头有一行（`math` 是标准库里提供数学函数的模块）：
+
+
+    ```python
+
+    import math
+
+    ```
+
+
+    这一行执行完之后，下面哪一句说得对？'
+  options:
+  - 环境里多了一条绑定：名字 `math` 绑到 math 这个模块；要用开平方得写成 `math.sqrt(9)`
+  - 环境里多了一条绑定：名字 `sqrt` 绑到开平方函数；之后直接写 `sqrt(9)` 就行
+  - 环境里什么都没多，因为 `import` 只是登记一下这个模块，模块里的代码不会被执行
+  - 当前文件被改写了，多出一行 `from math import *`，math 里的名字都被搬了进来
+- id: q3
+  checker: fill
+  concept: prog.env.rebinding
+  level: 2
+  prompt: '依次执行下面三条赋值语句：
+
+
+    ```python
+
+    big = max
+
+    max = 10
+
+    total = big(2, 9) + max
+
+    ```
+
+
+    按顺序把三个空填上（三个空都填数字）：
+
+
+    空 1：执行完这三行之后，`total` 绑到的值是 ____
+
+    空 2：接着再写一句 `print(big(3, 8))`，会打出的值是 ____
+
+    空 3：接着再写一句 `print(max + total)`，会打出的值是 ____'
+- id: q4
+  checker: fill
+  concept: prog.eval.call_rule
+  level: 2
+  prompt: '程序开头写了这一行（`add` 加、`sub` 减、`mul` 乘）：
+
+
+    ```python
+
+    from operator import add, sub, mul
+
+    ```
+
+
+    现在解释器要算这条表达式：
+
+
+    ```python
+
+    sub(add(10, mul(2, 3)), 4)
+
+    ```
+
+
+    按顺序把两个空填上（两个空都填数字）：
+
+
+    空 1：整个表达式的值 = ____
+
+    空 2：按求值规则从里往外算时，**最先**算出值的那个调用，它算出来的值 = ____'
+- id: q5
+  checker: terminal
+  concept: prog.env.frame
+  level: 3
+  prompt: "调试器（debugger）是能一行一行执行程序、并在任何时刻查看「现在有哪些帧、每个帧里哪个名字绑到什么值」的工具。\n\n当前目录里已经有这个脚本 `stack_demo.py`（可以先 `cat stack_demo.py`\
+    \ 看一遍）：\n\n```python\nfrom operator import add\n\ndef double(x):\n    return add(x, x)\n\ndef combine(a, b):\n    return\
+    \ add(double(a), double(b))\n\nresult = combine(3, 5)\n```\n\n请在你的调试器里给 `double` 函数体里的 `return add(x, x)` 那一行下断点，然后让程序跑到**第二次**停在这一行——也就是正在算\
+    \ `double(b)` 的那一次调用。\n\n这个练习终端里只有 `ls`、`cat`、`echo` 这类基本命令，跑不了 Python，所以调试请在你自己的电脑上做；看清楚以后回到这里，把当时的环境图写进当前目录的 `env-diagram.md`：\n\
+    \n- 一共写 **3 行**，一行一个帧，**从最内层（栈顶）的帧写到最外层**；\n- 每行格式是 `frame <帧名> | <名字> = <值>, <名字> = <值>`（帧名和绑定之间用 `|` 隔开，绑定之间用逗号隔开；只写这一刻该帧里**已经存在**的绑定）；\n\
+    - 每行只写帧名和绑定，不要加别的说明文字。\n\n写完用 `cat env-diagram.md` 看一眼。"
+  setup:
+  - echo 'from operator import add' > stack_demo.py
+  - echo '' >> stack_demo.py
+  - echo 'def double(x):' >> stack_demo.py
+  - echo '    return add(x, x)' >> stack_demo.py
+  - echo '' >> stack_demo.py
+  - echo 'def combine(a, b):' >> stack_demo.py
+  - echo '    return add(double(a), double(b))' >> stack_demo.py
+  - echo '' >> stack_demo.py
+  - echo 'result = combine(3, 5)' >> stack_demo.py
+- id: q6
+  checker: fill
+  concept: prog.func.applying_user_function
+  level: 3
+  prompt: "一个脚本里写了这些：\n\n```python\nfrom operator import add, mul\n\ndef double(x):\n    return mul(x, 2)\n\ndef add_doubles(x,\
+    \ y):\n    return add(double(x), double(y))\n\nanswer = add_doubles(3, 4)\n```\n\n按顺序把三个空填上（三个空都填数字）：\n\n空 1：`answer`\
+    \ 最后绑到的值是 ____\n空 2：这次执行一共新建了 ____ 个局部帧\n空 3：求 `add(double(x), double(y))` 时，第一次执行 `double` 函数体的那一刻，那个 `double()` 局部帧里的形参\
+    \ `x` 绑到 ____"
+- id: q7
+  checker: choice
+  concept: prog.env.shadowing
+  level: 3
+  prompt: "一个脚本里写了这些：\n\n```python\nfrom operator import mul\n\ndef scale(rate):\n    return mul(rate, rate)\n\nrate = 10\n\
+    \nprint(scale(3))\nprint(rate)\n```\n\n这两行 `print` 依次打出什么？"
+  options:
+  - 先打出 `9`，再打出 `10`
+  - 先打出 `9`，再打出 `9`
+  - 先打出 `100`，再打出 `10`
+  - 程序报错，因为 `rate` 这个名字被用了两次
+- id: q8
+  checker: short
+  concept: prog.func.print
+  level: 4
+  kind: bug
+  prompt: "同事让 AI 写了一个算面积的小函数，AI 说「调用 `area_of_square(4)` 就能拿到 4 的平方」，代码长这样：\n\n```python\ndef area_of_square(side):\n   \
+    \ print(side * side)\n\ntotal = area_of_square(4) + area_of_square(3)\nprint(total)\n```\n\n请回答三件事：运行这段代码时屏幕上会出现什么？程序在哪里出问题、为什么会出问题？正确的改法是什么？"

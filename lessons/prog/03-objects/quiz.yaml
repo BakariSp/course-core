@@ -1,0 +1,112 @@
+schema_version: 1
+unit: prog-03-objects
+title: 类与对象：为什么要有 object —— 单元题
+source: prog-03-objects 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: prog.data.object-metaphor
+  level: 3
+  prompt: "学妹给 nanoteacher 的课程设置写了一套「一个字典装数据、几个函数散落在外面」的写法：\n\n```python\ndef make_settings(course_id, max_students):\n  \
+    \  if max_students < 1:\n        raise ValueError('max_students 至少是 1')\n    return {'course_id': course_id, 'max_students':\
+    \ max_students}\n\ndef set_max_students(settings, n):\n    if n < 1:\n        return 'max_students 至少是 1'\n    settings['max_students']\
+    \ = n\n    return settings['max_students']\n```\n\n她认为「max_students 至少是 1」这条约束，她这套写法守得住。假设 `settings = make_settings('py-101',\
+    \ 3)` 已经跑过，下面哪一句会让这条约束被绕过——也就是说，执行完之后 `settings['max_students']` 变成了一个小于 1 的值？"
+  options:
+  - '`make_settings(''py-101'', 0)`'
+  - '`set_max_students(settings, 0)`'
+  - '`settings[''max_students''] = 0`'
+  - '`settings[''course_id''] = ''py-102''`'
+- id: q2
+  checker: fill
+  concept: prog.data.dispatch-dict
+  level: 2
+  prompt: '讲义 2.4.8 里那个用分派字典（dispatch dict）写的账户：`account(20)` 返回的是一个字典，这个字典能处理 `''deposit''`、`''withdraw''`、`''check_balance''`
+    三条消息（消息名就是字典的 key，对应的 value 是一个函数）。外面那三个包装函数 `deposit(account, amount)`、`withdraw(account, amount)`、`check_balance(account)`
+    之所以能读到、改到账户里的余额，就是因为它们都先去这个字典里按消息名取出那个函数、再调用它。
+
+
+    现在不用包装函数，直接对着这个分派字典操作：
+
+
+    ```python
+
+    a = account(20)
+
+    ```
+
+
+    1. 用它往账户里**存进 5 元**，写出这一句：____
+
+    2. 存完之后，用它**读出这个账户的余额**（还是走消息，不要直接去读字典里某个 key）：____
+
+
+    两个空都只写那一句 Python 代码。'
+- id: q3
+  checker: choice
+  concept: prog.oop.class-statement
+  level: 2
+  prompt: "```python\nclass Config:\n    def __init__(self, name, workers=1):\n        self.name = name\n        self.workers\
+    \ = workers\n```\n\n这段 class 语句执行完、程序里**还没有写任何 `Config(...)` 调用**的时候，下面哪句说得对？"
+  options:
+  - 内存里有了一个叫 `Config` 的类对象，`__init__` 这个函数挂在它身上；还没有任何实例被造出来。
+  - 内存里已经有了一个 `Config` 的实例，它的 `name`、`workers` 都设好了。
+  - 内存里既没有类对象也没有实例——这段代码要等到第一次写 `Config(...)` 的时候才会被执行。
+  - 内存里有了 `Config` 这个类对象，同时 Python 已经替它调过一次 `__init__`，造出一个空实例留在类里。
+- id: q4
+  checker: fill
+  concept: prog.oop.instance-attribute
+  level: 2
+  prompt: "```python\nclass Config:\n    def __init__(self, name, workers=1):\n        self.name = name\n        self.workers\
+    \ = workers\n\nc = Config('serve', 4)\nd = Config('worker')\ne = c\n```\n\n按上面的顺序执行完之后，填四个空：\n\n1. `c.workers` 读到 ____\n\
+    2. `d.workers` 读到 ____\n3. `c is e` 得到 ____\n4. `c is d` 得到 ____\n\n后两个空各写一个词：`is` 这个表达式算出来的那个值本身。"
+- id: q5
+  checker: fill
+  concept: prog.oop.class-attribute
+  level: 3
+  prompt: "```python\nclass Teacher:\n    timeout = 30\n\nt1 = Teacher()\nt2 = Teacher()\nTeacher.timeout = 45\nt1.timeout\
+    \ = 60\nTeacher.timeout = 90\n```\n\n`timeout = 30` 写在方法外面，是类属性（class attribute）。按上面的顺序执行完之后，`t1.timeout` 读到 ____，`t2.timeout`\
+    \ 读到 ____（都只写数字）。"
+- id: q6
+  checker: code
+  concept: prog.oop.method
+  level: 3
+  prompt: '写一个 `Account` 类，把余额和能改余额的操作打包在一起。`code/ex1.py` 里已经给了类、三个方法的签名和 docstring，照着 docstring 写实现：
+
+
+    - `__init__(self, holder)`：把 `self.holder` 设成 `holder`，`self.balance` 设成 `0`
+
+    - `deposit(self, amount)`：把 `amount` 加进 `self.balance`，返回新的 `balance`
+
+    - `withdraw(self, amount)`：如果 `amount` 比 `self.balance` 大，余额不变，返回字符串 `''Insufficient funds''`；否则从 `self.balance` 里减掉 `amount`，返回新的
+    `balance`
+
+
+    注意：余额必须是**每个实例自己**的属性，要在 `__init__` 里用 `self.balance = 0` 建在实例上，不能写成类属性。测试除了检查两个账户互不影响，还会用 `vars(a)` 看你新造的账户自己的属性表里是不是确实有
+    `holder` 和 `balance` 两项（`vars(a)` 就是实例的属性表 `a.__dict__`，只列出这个实例自己有的属性、不含类上有的）。
+
+
+    写完用 pytest 跑一遍。'
+  file: code/ex1.py
+- id: q7
+  checker: fill
+  concept: prog.oop.instance-dict
+  level: 2
+  prompt: '「用函数和字典自己实现的对象系统」（`obj_system.py`）和 Python 真实的 class，是同一件东西的两种写法。填三个空：
+
+
+    1. Python 里，用户定义类的实例，实例属性就存在它自己的一个字典属性里，这个属性的名字是 ____（两个下划线开头和结尾，只写下划线在内的那个名字）。
+
+    2. `obj_system.py` 里 `make_instance` 手上那个存实例属性的字典，变量名是 ____。
+
+    3. 类也是一个分派字典，它比实例多响应一条消息，那条消息负责造出一个新实例；这条消息的名字是 ____（只填消息名本身，不用写引号）。'
+- id: q8
+  checker: short
+  concept: prog.oop.class-attribute
+  level: 4
+  kind: bug
+  prompt: "学妹给 nanoteacher 写了一段「每个用户一个会话、会话里攒对话历史」的代码：\n\n```python\nclass Session:\n    history = []\n\n    def __init__(self,\
+    \ user):\n        self.user = user\n\n    def add(self, message):\n        self.history.append(message)\n\n    def history_count(self):\n\
+    \        return len(self.history)\n```\n\n她本地只试了一个用户，看起来是对的：\n\n```python\ns = Session('kirk')\ns.add('你好')\nprint(s.history_count())\
+    \    # 1\n```\n\n上线之后多人同时用，出了「A 用户的历史里冒出了 B 用户的消息」。请用这个单元学到的名字解析来解释：\n\n1. 为什么会串到别的用户身上？\n2. `add` 里那句 `self.history.append(message)`\
+    \ 到底改的是谁的数据？\n3. 要怎么改？改哪一行、改成什么？"

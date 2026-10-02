@@ -1,0 +1,123 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer: A
+    explain: 解释器从文件第一行开始，一行一行往下走：遇到表达式就对它求值（算出它的值），遇到语句就执行它（完成一个动作）。`import math`、`x = 1`、`print(x)` 这种整行是语句，被执行，不会被求值出一个值——`x
+      = 1` 没有值，所以写成 `y = (x = 1)` 会报错。第 2 句把赋值语句也当成有值；第 3 句把赋值语句两边的角色弄反了（左边那个名字不是要去求值的表达式）；第 4 句说的「先求值完所有表达式再执行语句」也不对，解释器是按行从上到下、边求值边执行。答案：第
+      1 句。
+    parts:
+    - concept: prog.py.statement-expression
+    - concept: prog.lang.statement_execution
+      misconception: assignment_has_value
+    - concept: prog.lang.expression
+      misconception: assign_target_is_expression
+    - concept: prog.py.evaluation
+      misconception: two_pass_execution
+  q2:
+    blanks:
+    - - 解释器
+    - - sys.argv
+    - - '1'
+    explain: 命令里 `python` 后面跟的那个程序就是解释器：它被启动后去读 `tools/report.py` 这个文本文件、逐行执行里面的代码。脚本名和参数是解释器放进 `sys.argv` 这个列表的：`sys.argv[0]`
+      是脚本名 `tools/report.py`，`sys.argv[1]` 才是 `weekly`——参数不会自动变成程序里一个同名变量。
+    parts:
+    - concept: prog.py.interpreter
+      misconception: script_file_is_the_program
+    - concept: prog.py.argv
+      misconception: argument_becomes_variable
+    - concept: prog.py.argv
+      level: 1
+      misconception: argv_index_starts_at_one
+  q3:
+    answer: A
+    explain: '`COPY = NAME` 只是让 `COPY` 也绑定到此刻 `NAME` 指向的那个字符串对象 `"runtime"`。之后 `NAME = "modules"` 重新绑定时，改的只是 `NAME` 这个名字指向谁，`COPY`
+      还指着原来的对象，所以第一行打印 `runtime`；第二行 `print(NAME)` 读的是刚刚重新绑定过的 `NAME`，打印 `modules`。'
+    parts:
+    - concept: prog.py.name-binding
+    - concept: prog.py.name-binding
+      misconception: copy_follows_rebinding
+    - concept: prog.py.assignment
+      misconception: rebinding_does_not_take_effect
+    - concept: prog.py.name-binding
+      misconception: printed_line_order_confused
+  q4:
+    answer: A
+    explain: 名字绑定住在**正在运行的那个解释器**的内存里。`quit()` 结束这次运行，那个解释器连同里面的 `x → 7` 一起消失；再敲 `python` 起的是另一个新解释器，从零开始，所以 `x` 没定义。你敲过的命令和磁盘上的文件都不会因此改变，也没有哪个文件里存着
+      `x` 这个变量——名字是运行时的东西。
+    parts:
+    - concept: prog.py.process
+    - concept: prog.py.name-binding
+      misconception: names_live_in_disk_files
+    - concept: prog.py.object
+      misconception: mutable_objects_survive_exit
+    - concept: prog.py.import-statement
+      misconception: import_restores_a_variable
+  q5:
+    checks:
+    - desc: usage.out 里正好两行（旧内容被清掉、第二行是追加进去的，没有多出行）
+      file: usage.out
+      line_count: 2
+    - contains: python study.py status
+      desc: 文件里有 python study.py status 这一行
+      file: usage.out
+    - contains: python study.py progress
+      desc: 文件里有 python study.py progress 这一行
+      file: usage.out
+    - desc: status 那一行在 progress 那一行前面
+      file: usage.out
+      matches: python study\.py status[\s\S]*python study\.py progress
+    explain: '`usage.out` 里原有的旧内容不会自己消失。第一条命令必须用 `>`：它会先把文件原有内容清掉，再写进第一行。第二条命令用 `>>`（追加），才能保住第一行、把第二行加到后面。如果两条都用 `>`，文件里只会剩最后一行；如果第一条用了
+      `>>`，旧内容会留在文件里，行数就超过两行。'
+    parts:
+    - concept: prog.shell.redirect
+      misconception: overwrite_instead_of_append
+    - concept: prog.shell.redirect
+    - concept: prog.shell.redirect
+    - concept: prog.shell.redirect
+      misconception: line_order_ignored
+    solution:
+    - echo python study.py status > usage.out
+    - echo python study.py progress >> usage.out
+  q6:
+    answer:
+    - A
+    - C
+    - D
+    explain: '`import math` 做的事是：把 math 模块的代码执行一遍（同一个会话里只执行这一次，之后再 import 拿到的是缓存里的同一个模块对象），并在当前文件里创建一个名字 `math` 指向它；模块里的东西要用
+      `math.sqrt` 这样带前缀取，不会自动搬进当前文件。math 是标准库，不是你项目里的文件。已经跑着的解释器不会盯着你改过的 `.py` 文件，改了模块代码要重启解释器。所以对的是第 1、3、4 句。'
+    parts:
+    - concept: prog.py.import-statement
+    - concept: prog.py.import-once
+      misconception: reimport_reruns_module
+    - concept: prog.py.standard-library
+    - concept: prog.py.module
+      misconception: running_interpreter_reloads_files
+    - concept: prog.py.import-statement
+      misconception: import_dumps_names_into_current_file
+  q7:
+    explain: 参考回答：`import study` 不是「登记一下」，而是让解释器把 study.py 这个文件当模块跑一遍；跑的时候文件里的顶层语句按顺序执行，最后一行 `show_status()` 是顶层语句，于是那条记录被打印了。改法是把
+      `show_status()` 挪到 `if __name__ == "__main__":` 下面：study.py 被直接运行（`python study.py`）时，`__name__` 等于 `"__main__"`，条件成立才会打印；被
+      `import study` 时 `__name__` 等于 `"study"`，条件不成立，就不打印。report.py 真想用这个功能，应该自己显式调用 `study.show_status()`。
+    parts:
+    - concept: prog.py.import-statement
+      misconception: import_runs_nothing
+    - concept: prog.py.dunder-name-main
+    - concept: prog.py.dunder-name-main
+      misconception: name_main_is_always_main
+    rubric:
+    - 指出 `import study` 会把 study.py 当模块导入，导入时文件里的顶层语句从头执行一遍，包括最后那行 `show_status()`，所以 report.py 一导入就打印了那条记录（0.4）
+    - 指出把 `show_status()`（或等价的入口调用）放进 `if __name__ == "__main__":` 下面，这样别人 import 这个模块时就不会执行它（0.4）
+    - 指出判断依据是 `__name__`：study.py 被直接当脚本运行时它是 `"__main__"`，被 import 时它是模块名 `"study"`（0.2）
+  q8:
+    answer: A
+    explain: 模块级的字典在每个 worker 进程里各有一份：4 个 worker 就是 4 个独立解释器、4 块内存，Python 不会让不同进程共享同一个字典对象。用户的下一次请求可能落到另一个 worker，那里没有这条记录，于是「有时看得到、有时看不到」。跨请求、跨进程要用的状态必须放在进程外面（SQLite、Redis
+      之类），或者把服务改成单进程 / 粘性会话。另外，`LAST_SECTION = {}` 是模块顶层语句，import 时执行一次，同一个进程内跨请求是留得住的，所以最后一句「每个请求都重建」也不对。
+    parts:
+    - concept: prog.py.process
+    - concept: prog.py.dunder-name-main
+      misconception: main_guard_shares_state
+    - concept: prog.py.process
+      misconception: module_shared_across_processes
+    - concept: prog.py.import-once
+      misconception: module_rebuilt_per_request

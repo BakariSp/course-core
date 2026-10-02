@@ -1,0 +1,110 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer: B
+    explain: 文件名去掉 .py 是模块名，但这个文件住在一个包里，所以它的点号模块名是 `app.agents.teaching_agent`。解释器不是拿文件名到处碰运气，而是按 sys.path 里列的目录去找「模块名翻成的那个文件」：在项目根目录启动时，`app.agents.teaching_agent`
+      对应 `app/agents/teaching_agent.py`；换到别的目录启动就找不到 `app` 这个包。`__init__.py` 的作用是让这个目录被当成包，它的内容不会和包里的模块合并。模块名用点号分段，下划线原样保留。
+    parts:
+    - concept: prog.module.search_path
+      misconception: module_name_is_bare_filename
+    - concept: prog.module.package
+    - concept: prog.module.init_py
+      misconception: init_py_holds_module_code
+    - concept: prog.module.module
+      misconception: module_name_with_hyphen
+  q2:
+    blanks:
+    - - studykit.report.render(cards)
+    - - studykit.DEFAULT_CARDS
+    - - render(cards)
+    explain: （1）`import studykit.report` 只把最外层的名字 `studykit` 绑到当前文件里，要顺着点号走到深处的函数：`studykit.report.render(cards)`。（2）`import
+      studykit.report` 会先把包 `studykit` 本身加载进来，所以 `__init__.py` 里定义的名字能用 `studykit.DEFAULT_CARDS` 读到。（3）`from studykit.report
+      import render` 是把 `render` 这个函数对象直接绑到当前文件的名字 `render` 上，所以调用时不用任何前缀：`render(cards)`。
+    parts:
+    - concept: prog.module.import
+      misconception: import_binds_submodule_name
+    - concept: prog.module.init_py
+      misconception: init_py_names_not_reachable
+    - concept: prog.module.from_import
+      misconception: from_import_needs_prefix
+  q3:
+    blanks:
+    - - '1'
+    - - dir(studykit.report)
+    - - importlib.reload(studykit.report)
+    explain: 同一个会话里每个模块只执行一遍：第一行 `import studykit.report` 就把它加载完了，后面 cli、stats 再 import 它时直接用内存里已有的模块对象，顶层那句 print 不再跑，所以是
+      1 次。(2) `dir(模块对象)` 会列出这个模块上绑了哪些名字，不用打开文件。(3) 改了文件想在本会话生效，要让解释器把模块文件重跑一遍。reload 这个函数住在 `importlib` 模块里（Python 3 的内置名字里没有
+      `reload`），所以要顺着点号写成 `importlib.reload(studykit.report)`：`import importlib` 只把 `importlib` 这个名字绑进来，`reload` 本身仍然要靠前缀去取；只写
+      `reload(studykit.report)` 会 NameError。或者干脆退出重开解释器。
+    parts:
+    - concept: prog.module.import_once
+      misconception: reimport_reruns_module
+    - concept: prog.module.dir
+      misconception: dir_takes_string
+    - concept: prog.module.import_once
+      misconception: running_interpreter_reloads_files
+  q4:
+    answer: A
+    explain: 被 `python 文件名` 直接运行的那个文件就是 main module，它的 `__name__` 是字符串 `"__main__"`。`sys.argv` 是这一整行拆成的列表，第一格固定是脚本名 `study.py`（不是
+      `python`），后面才是你敲的参数，所以是 `['study.py', 'export', 'daily']`，一共 3 项。
+    parts:
+    - concept: prog.module.run_as_script
+    - concept: prog.module.sys_argv
+      misconception: argv_index_starts_at_one
+    - concept: prog.module.name_dunder
+      misconception: name_is_module_name
+    - concept: prog.module.sys_argv
+      misconception: argv_includes_interpreter
+  q5:
+    explain: "参考实现：\n\n```python\ndef render_titles(cards):\n    return \", \".join(cards)\n\n\nif __name__ == \"__main__\"\
+      :\n    print(f\"titles: {render_titles(['a', 'b'])}\")\n```\n\n关键在守卫：直接 `python ex5.py` 运行时，这个文件的 `__name__` 是 `\"__main__\"\
+      `，`if` 成立、调试代码跑；被别的文件 `import ex5` 时，`__name__` 是 `\"ex5\"`，`if` 不成立，那行 print 不会跑。如果调试代码没包守卫，`import ex5` 也会把 `titles:\
+      \ a, b` 打出来，`test_importing_the_module_prints_nothing` 就会红。"
+    solution: "\"\"\"把一批卡片标题渲染成一行文字，也支持直接运行这个文件看效果。\"\"\"\n\n\ndef render_titles(cards):\n    \"\"\"cards 是字符串列表；返回把它们用 \"\
+      , \" 连起来的那行文字（空列表返回空字符串）。\"\"\"\n    return \", \".join(cards)\n\n\nif __name__ == \"__main__\":\n    print(f\"titles:\
+      \ {render_titles(['a', 'b'])}\")\n"
+  q6:
+    answer: B
+    explain: '被 `python app/main.py` 直接运行的文件就是 main module，它的 `__name__` 是 `"__main__"`，不挂在任何包下面；而 `from .agents import ...`
+      里的前导点号的意思是「我所在的那个包」，只有在一个包内部被加载的模块里才解释得出来。所以这里会报 `ImportError: attempted relative import with no known parent package`。想在
+      `app/` 内部用相对导入，得让这个文件以包内模块的身份被加载（比如由别的模块 import 它）。'
+    parts:
+    - concept: prog.module.intra_package
+      misconception: relative_import_works_anywhere
+    - concept: prog.module.main_module
+    - concept: prog.module.import_once
+      misconception: reimport_reruns_module
+    - concept: prog.module.import_error
+      misconception: dot_import_looked_up_as_name
+  q7:
+    answer: A
+    explain: 按箭头 `routers → services → db`，只允许上面 import 下面。`app/db.py` 里 `from app.services import context_builder` 让最底层的文件反过来依赖
+      services，方向反了，得整行删掉。一条 import 就是一条依赖边，跟这个名字后来有没有被调用无关：import 的时候 `app.services` 会被真的加载、顶层代码会被执行，两个模块就被绑在一起了（还可能踩到循环
+      import）。所以「没用上」只说明它多余，不说明它不是依赖。`app/services/teaching_agent.py` 里 `from app import db` 是正常方向；`import json` 是标准库，不算项目内部的依赖边。
+    parts:
+    - concept: prog.module.import_graph
+    - concept: prog.module.import_graph
+      misconception: normal_direction_called_reversed
+    - concept: prog.module.import_graph
+      misconception: unused_import_not_dependency
+    - concept: prog.module.import_graph
+      misconception: standard_library_import_counts_as_edge
+  q8:
+    rubric:
+    - 指出 import 会把模块文件从头到尾执行一遍，所以敲下 `import app.config` 的那一刻，顶层那句 `with open("settings.json")` 就已经跑了；文件不在（或当前目录不对）会直接 FileNotFoundError（0.35）
+    - 指出同一个解释器会话里再 `import app.config` 不会重新执行模块文件，所以改了 `settings.json` 之后 `app.config.get("model")` 读到的还是旧值；要让新值生效得 `importlib.reload(app.config)`
+      或重启解释器（0.35）
+    - 指出测试上的麻烦：只要 import 这个模块，测试就必须依赖项目根目录里真的有 settings.json（而且从哪个目录启动也有关系），测试结果被一个外部文件绑住（0.3）
+    explain: '`import app.config` 做的事情就是按 sys.path 找到 `app/config.py`、把这个文件从头到尾执行一遍，然后把模块对象挂到名字 `app` 上（点号 `app.config` 只是顺着属性走出去，当前命名空间里并没有
+      `get` 这个名字，所以要写 `app.config.get("model")`）。文件里所有顶层语句都是 executable statements，`with open("settings.json") as f: SETTINGS
+      = json.load(f)` 就是一句会在 import 时立刻执行的语句——不点、不调 `get`，只是 import 就已经读了文件；文件不存在或工作目录不对就 FileNotFoundError。而且同一个解释器会话里每个模块只执行一次，第二次
+      `import app.config` 不会再跑这个文件，SETTINGS 还是旧的那份，改了 settings.json 后 `app.config.get("model")` 拿到的仍是旧值（要 `importlib.reload(app.config)`
+      或重启解释器才生效）。跑测试时的麻烦是：任何 import 这个模块的测试都要求当前目录有 settings.json，测试就不再独立、结果被外部文件绑住。修法一般是别在模块顶层读文件——把它放进 `get()` 里按需读，或放进一个显式的初始化函数。'
+    parts:
+    - concept: prog.module.executable_statements
+      misconception: import_runs_nothing
+    - concept: prog.module.import_once
+      misconception: reimport_reruns_module
+    - concept: prog.module.executable_statements
+      misconception: module_level_code_is_lazy

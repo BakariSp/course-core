@@ -1,0 +1,188 @@
+schema_version: 1
+unit: prog-04-modules
+title: 模块与 import：一个程序怎么由很多文件拼起来 · 单元题
+source: prog-04-modules 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: prog.module.module
+  level: 1
+  prompt: "nanoteacher 的代码放在项目的目录里，结构是这样（`app/` 和 `app/agents/` 里各有一个 `__init__.py`）：\n\n```\napp/\n  __init__.py\n  main.py\n\
+    \  agents/\n    __init__.py\n    teaching_agent.py\n```\n\n关于文件 `app/agents/teaching_agent.py`，下面四个说法里只有一个是对的，是哪一个？"
+  options:
+  - 这个文件的模块名就是 `teaching_agent`；解释器会按 sys.path 里列的目录一个一个找 `teaching_agent.py`，所以在任何目录下启动 Python 都能 import 到它
+  - 这个文件的模块名是 `app.agents.teaching_agent`；`app/agents` 是一个包，`teaching_agent` 是它里面的一个模块
+  - '`agents/__init__.py` 是这个包存放函数体的地方，`teaching_agent.py` 里的代码会被自动复制进它里面'
+  - 因为文件名里带下划线，模块名要写成 `teaching-agent`，模块名里不能用下划线
+- id: q2
+  checker: fill
+  concept: prog.module.import
+  level: 2
+  prompt: '`studykit/` 是一个包（里面除了 `__init__.py`，还有 `report.py`）。`studykit/__init__.py` 里写着 `DEFAULT_CARDS = 50`；`studykit/report.py`
+    里有一个 `render` 函数，它接收一个参数、返回一段文字（那个参数的名字是 `cards`）。
+
+
+    另有一个新文件 `study.py`，它开头只有这一行：
+
+
+    ```python
+
+    import studykit.report
+
+    ```
+
+
+    (1) 在 `study.py` 里调用那个渲染函数、把 `cards` 传进去，写出来是 `____`
+
+
+    (2) 在 `study.py` 里读到 `__init__.py` 里那个 `DEFAULT_CARDS`，写出来是 `____`
+
+
+    (3) 如果把开头那一行换成 `from studykit.report import render`，那么调用那个渲染函数的一段就写成 `____`'
+- id: q3
+  checker: fill
+  concept: prog.module.import_once
+  level: 2
+  prompt: '在**同一个**交互式解释器会话里，你第一行先敲了 `import importlib`，接着依次敲这三行：
+
+
+    ```python
+
+    import studykit.report
+
+    import studykit.cli
+
+    import studykit.stats
+
+    ```
+
+
+    `studykit/report.py` 的最上面写着 `print("loading report")`；`studykit/cli.py` 和 `studykit/stats.py` 的最上面都写着 `import studykit.report`。
+
+
+    (1) 这三行敲完之后，`loading report` 一共打印了 ____ 次。（填一个数字）
+
+
+    (2) 想不打开 `report.py` 就让解释器列出 `studykit.report` 里定义了哪些名字（比如里面有没有 `render`），写出的调用是 `____`
+
+
+    (3) 现在你在编辑器里改了 `report.py` 里的 `render` 函数，想**不退出这个会话**就让新代码跑起来。写出的调用要带上模块对象，不能只写 `reload(studykit.report)`（这个会话里 `reload`
+    这个名字没有绑到任何东西）。这个调用是 `____`'
+- id: q4
+  checker: choice
+  concept: prog.module.run_as_script
+  level: 2
+  prompt: '在练习场根目录敲下面这一行，运行 `study.py`：
+
+
+    ```
+
+    python study.py export daily
+
+    ```
+
+
+    `study.py` 里第一件事是把 `__name__` 和 `sys.argv` 打印出来。下面哪一组是它打印出来的值？'
+  options:
+  - '`__name__` 是 `__main__`；`sys.argv` 是 `[''study.py'', ''export'', ''daily'']`'
+  - '`__name__` 是 `__main__`；`sys.argv` 是 `[''export'', ''daily'']`'
+  - '`__name__` 是 `study`；`sys.argv` 是 `[''study.py'', ''export'', ''daily'']`'
+  - '`__name__` 是 `__main__`；`sys.argv` 是 `[''python'', ''study.py'', ''export'', ''daily'']`'
+- id: q5
+  checker: code
+  concept: prog.module.main_guard
+  level: 3
+  prompt: '这个文件要能当模块被别的文件 import，也要能当入口文件直接运行。请做两件事：
+
+
+    1. 写出 `render_titles(cards)`：`cards` 是一个字符串列表，返回把这些字符串用 `, ` 连起来的那行文字（空列表返回空字符串）。
+
+    2. 在文件末尾加一段「只在直接运行这个文件时才跑」的调试代码，用 `if __name__ == "__main__":` 守卫包起来，里面用自己造的两张卡片 `a` 和 `b` 调用 `render_titles`，打印一行 `titles:
+    a, b`。
+
+
+    验收：`python ex5.py` 会打印 `titles: a, b`；而 `import ex5` 时什么都不会打印。'
+  file: code/ex5.py
+- id: q6
+  checker: choice
+  concept: prog.module.intra_package
+  level: 3
+  prompt: 'nanoteacher 的项目里 `app/` 是包（有 `__init__.py`）。AI 在 `app/main.py` 里写了这一行：
+
+
+    ```python
+
+    from .agents import teaching_agent
+
+    ```
+
+
+    你在项目根目录敲 `python app/main.py`（也就是直接运行 `main.py` 这个文件）。会发生什么？'
+  options:
+  - 正常运行，`teaching_agent` 被导入
+  - 报 `ImportError`：`main.py` 是被直接运行的那个文件，它不属于任何包，点号开头的相对导入找不到「当前包」
+  - 正常运行，但 `teaching_agent` 会被导入两次
+  - '报 `NameError: name ''agents'' is not defined`'
+- id: q7
+  checker: choice
+  concept: prog.module.import_graph
+  level: 3
+  kind: bug
+  prompt: 'nanoteacher 规定了依赖只能一层层往下走：
+
+
+    `app/routers/lessons.py` → `app/services/teaching_agent.py` → `app/db.py`
+
+
+    （箭头右边的东西可以被箭头上边的文件 import；最底下的 `app/db.py` 只许用标准库，不许 import 项目里别的模块。）
+
+
+    AI 交上来的代码里，几个文件的 import 是这样：
+
+
+    ```python
+
+    # app/routers/lessons.py
+
+    from app.services import teaching_agent
+
+    ```
+
+
+    ```python
+
+    # app/services/teaching_agent.py
+
+    from app import db
+
+    ```
+
+
+    ```python
+
+    # app/db.py
+
+    import json
+
+    from app.services import context_builder  # 想借它格式化，后来没用上
+
+    ```
+
+
+    下面哪个说法对？'
+  options:
+  - 方向反了的是 `app/db.py` 里那条 `from app.services import context_builder`；就算 `context_builder` 一次都没被调用，它仍然是一条真实的依赖边，必须删掉
+  - 方向反了的是 `app/services/teaching_agent.py` 里那条 `from app import db`，因为它 import 了更靠里的模块
+  - 方向反了的是 `app/db.py` 里那条 `from app.services import context_builder`；但它没被调用，所以不构成依赖边，留着无所谓
+  - 方向反了的是 `app/db.py` 里的 `import json`，底层模块不许 import 任何东西
+- id: q8
+  checker: short
+  concept: prog.module.executable_statements
+  level: 4
+  kind: project
+  prompt: "AI 给 nanoteacher 加了两个文件，并说「启动时会自动读一次配置，很高效」：\n\n```python\n# app/config.py\nimport json\n\nwith open(\"settings.json\"\
+    ) as f:\n    SETTINGS = json.load(f)\n\n\ndef get(key):\n    return SETTINGS.get(key)\n```\n\n```python\n# app/main.py\n\
+    from app.config import get\n\n\ndef start():\n    return get(\"model\")\n```\n\n你在交互式解释器里（工作目录是项目根目录）敲 `import app.config`，也写了几个会\
+    \ import 这个模块的测试。请回答：\n\n1. 敲下 `import app.config` 的那一刻，磁盘上的 `settings.json` 会不会被读？为什么？\n2. 如果你改完 `settings.json` 后不重启解释器，再敲一次\
+    \ `import app.config`，然后敲 `app.config.get(\"model\")`，会拿到新值吗？为什么？（注意：这个会话里你只敲过 `import app.config`，当前命名空间里只有 `app` 这个名字，`get`\
+    \ 没有绑进来，所以问的是 `app.config.get(\"model\")`）\n3. 这条模块顶层的 `with open(...)` 在「跑测试」这件事上会带来什么麻烦？（说出一个）"

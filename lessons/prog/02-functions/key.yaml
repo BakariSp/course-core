@@ -1,0 +1,144 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer: A
+    explain: 外层调用写成 `max(...)`，所以操作符是 `max`；括号里用逗号分开的两样东西 `min(2, -5)` 和 `7` 就是它的两个操作数——内层调用整体只是外层的第一个操作数，不是把内层的参数摊开。求值时先把内层
+      `min(2, -5)` 算成 `-5`，再算外层 `max(-5, 7)`，得到 `7`。
+    parts:
+    - concept: prog.lang.call_expression
+    - concept: prog.lang.call_expression
+      misconception: inner_operands_become_outer_operands
+    - concept: prog.lang.call_expression
+    - concept: prog.lang.call_expression
+  q2:
+    answer: A
+    explain: '`import math` 做的事是：把模块里的代码执行一遍（这一次会话里只执行这一次），然后让名字 `math` 绑到那个模块对象上。要用里面的函数就得经过这个名字去取：`math.sqrt(9)`。当前文件的内容一个字符都不会被改。'
+    parts:
+    - concept: prog.lang.import
+    - concept: prog.py.import-statement
+      misconception: import_dumps_names_into_current_file
+    - concept: prog.py.import-statement
+      misconception: import_runs_nothing
+    - concept: prog.lang.import
+      misconception: import_star_equivalent
+  q3:
+    blanks:
+    - - '19'
+    - - '8'
+    - - '29'
+    explain: 第一行让 `big` 绑到原来那个求最大值的函数对象；第二行把名字 `max` 重新绑定到数字 `10`（函数对象没消失，只是 `max` 这个名字不再指向它）。所以第三行里 `big(2, 9)` 算成 `9`、`max`
+      是 `10`，`total` 是 `19`。后面的 `big(3, 8)` 等于 `8`（`big` 仍指向原函数）；`max + total` 等于 `10 + 19`，也就是 `29`（`max` 已经是一个数字，不能再当函数调用）。
+    parts:
+    - concept: prog.env.rebinding
+      misconception: rebinding_not_noticed
+    - concept: prog.py.name-binding
+      misconception: copy_follows_rebinding
+    - concept: prog.env.rebinding
+      misconception: rebinding_not_noticed
+  q4:
+    blanks:
+    - - '12'
+    - - '6'
+    explain: 要算最外层的 `sub(...)`，必须先把它的两个操作数各算成一个值：第一个操作数是 `add(10, mul(2, 3))`。要算它，又得先算它的两个操作数 `10` 和 `mul(2, 3)`——所以最先算出值的调用是
+      `mul(2, 3)`，得 `6`；接着 `add(10, 6)` 得 `16`；最后 `sub(16, 4)` 得 `12`。
+    parts:
+    - concept: prog.eval.call_rule
+    - concept: prog.eval.call_rule
+      misconception: outer_before_inner
+  q5:
+    checks:
+    - desc: 最内层 double 帧里形参 x 绑到 5（这次调用是 double(b)，b 的值是 5）
+      file: env-diagram.md
+      matches: frame\s+double[^\n]*x\s*=\s*5
+    - desc: 栈上还有 combine 帧，里面 a = 3、b = 5
+      file: env-diagram.md
+      matches: frame\s+combine[^\n]*a\s*=\s*3[^\n]*b\s*=\s*5|frame\s+combine[^\n]*b\s*=\s*5[^\n]*a\s*=\s*3
+    - desc: 三行按「最内层 → 最外层」的顺序写：double 帧、combine 帧、全局帧
+      file: env-diagram.md
+      matches: frame\s+double[\s\S]*frame\s+combine[\s\S]*frame\s+(module|global|__main__|全局)
+    - desc: 全局帧里没有 result 这个绑定（`result = combine(3, 5)` 这行还没算完，绑定还没建立）
+      file: env-diagram.md
+      not_contains: result
+    - desc: 全局帧那一行列出了此刻全局帧里已有的绑定，包含 double 和 combine（两者的先后顺序不限）
+      file: env-diagram.md
+      matches: frame\s+(module|global|__main__|全局)\s*\|[^\n]*(double[^\n]*combine|combine[^\n]*double)
+    explain: '断点停在 `double` 的 `return add(x, x)` 上、而且是第二次停（正在算 `double(b)`）时，程序还没从任何一次调用里返回，所以调用栈从最内层到最外层是：
+
+
+      ```
+
+      frame double | x = 5
+
+      frame combine | a = 3, b = 5
+
+      frame module | add, double, combine
+
+      ```
+
+
+      全局帧那一行只要把这几个绑定都列出来就行，`add, double, combine` 或 `add, combine, double` 都算对，顺序没有规定。
+
+
+      `double(x)` 这次调用的形参 `x` 绑到的是传进来的那个**值**——这次实参是 `b`，`b` 在 combine 帧里绑的是 `5`，所以 `x = 5`（第一次停在断点时才是 `x = 3`）。`double` 是被
+      `combine` 调用的，调用还没返回，所以 `combine` 的帧仍然留在栈上，里面 `a = 3`、`b = 5`。最外层是全局帧，这一刻里面已经有 `add`、`double`、`combine` 三个绑定，但**没有**
+      `result`：赋值语句的规则是先把右边整体算成一个值，算完之后才在帧里新建 `result` 这个绑定，而右边现在才刚算到 `double(b)`。'
+    parts:
+    - concept: prog.func.formal_parameter
+      misconception: parameter_binds_to_caller_name
+    - concept: prog.env.frame
+      misconception: callee_frame_replaces_caller
+    - concept: prog.env.frame
+      misconception: call_stack_order_reversed
+    - concept: prog.py.name-binding
+      misconception: binding_created_before_rhs_evaluated
+    - concept: prog.env.frame
+    solution:
+    - echo 'frame double | x = 5' > env-diagram.md
+    - echo 'frame combine | a = 3, b = 5' >> env-diagram.md
+    - echo 'frame module | add, double, combine' >> env-diagram.md
+    - cat env-diagram.md
+  q6:
+    blanks:
+    - - '14'
+    - - '3'
+    - - '3'
+    explain: 调用 `add_doubles(3, 4)` 时新建第一个局部帧，形参 `x` 绑 `3`、`y` 绑 `4`；函数体要算 `add(double(x), double(y))`，先算 `double(x)`，这又是一次调用，新建第二个局部帧，形参
+      `x` 绑到传进来的值 `3`，返回 `6`；再算 `double(y)`，新建第三个局部帧，形参绑 `4`，返回 `8`；最后 `add(6, 8)` 得 `14`。所以一共 3 个局部帧（每次调用一个，不是每个 def 一个），`answer`
+      是 `14`。
+    parts:
+    - concept: prog.func.applying_user_function
+    - concept: prog.env.frame
+      misconception: one_frame_per_def
+    - concept: prog.func.formal_parameter
+      misconception: parameter_binds_to_call_expression
+  q7:
+    answer: A
+    explain: 调用 `scale(3)` 时新建一个局部帧，形参 `rate` 绑到 `3`；函数体里写 `rate` 时先在当前帧里找，找到的就是 `3`（全局帧里那个 `rate = 10` 被局部帧里的形参遮蔽了），所以 `mul(3,
+      3)` 得 `9`。这次调用结束、局部帧消失后，脚本里的 `rate` 仍然是全局帧里那个 `10`，所以第二行打出 `10`。
+    parts:
+    - concept: prog.env.shadowing
+    - concept: prog.env.shadowing
+      misconception: local_binding_writes_global
+    - concept: prog.env.shadowing
+      misconception: parameter_shadow_ignored
+    - concept: prog.env.shadowing
+      misconception: reusing_name_is_error
+  q8:
+    explain: '`print` 的返回值永远是 `None`：它把值打到屏幕上，但不把值交回给调用者。所以 `area_of_square(4)` 打完 `16` 之后算出来的值是 `None`，`area_of_square(3)`
+      打完 `9` 之后也是 `None`。要算 `total` 就得做 `None + None`，解释器抛 `TypeError`，程序在这里中断，最后的 `print(total)` 不会跑。把函数体改成 `return side
+      * side` 才对：这样调用算出的是数字，屏幕上也不会有多余输出。'
+    parts:
+    - concept: prog.func.print
+      misconception: print_returns_argument
+    - concept: prog.func.non_pure_function
+      misconception: inner_print_prints_nothing
+    - concept: prog.func.print
+      misconception: none_plus_none_is_none
+    - concept: prog.func.user_defined_function
+      misconception: return_and_print_interchangeable
+    rubric:
+    - 指出 `area_of_square` 函数体里用的是 `print` 而不是 `return`，所以这次调用算出来的值是 `None`（0.35）
+    - 指出报错之前屏幕上已经打出两行：先是 `16`（来自 `area_of_square(4)`），再是 `9`（来自 `area_of_square(3)`）（0.25）
+    - 指出算 `total` 那一步要做 `None + None`，会抛 `TypeError`（`NoneType` 不支持相加），所以最后那行 `print(total)` 根本不会执行（0.3）
+    - 给出改法：把函数体改成 `return side * side`（这样调用才有值可以参与加法）（0.1）
