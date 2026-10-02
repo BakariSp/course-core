@@ -1,0 +1,544 @@
+# 知识图（D-020、D-047）：节点 + 先修关系。状态不写在这里，由证据算出（study.py kg）。
+# requires 每条：id、kind（required 必须先会 / helpful 先会更好）、by（谁说的：运行 id 或 learner）。
+# misconceptions：常见误解 id → desc（说明）、by（谁提的）；题目的得分点用它说明错在哪（D-056）。
+topic: prog
+nodes:
+  prog.lang.primitive_expression:
+    title: 基本表达式和语句
+    desc: 语言提供的最简单的构件，不由别的表达式组成，例如直接写出来的数字。
+    kind: concept
+  prog.lang.expression:
+    title: 表达式与中缀记法
+    desc: 一段可被解释器求值、从而得到一个值的代码；带中缀运算符的复合表达式由运算符和两侧的操作数组成。
+    kind: concept
+    requires:
+    - id: prog.lang.primitive_expression
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.lang.call_expression:
+    title: 调用表达式
+    desc: 操作符写在括号之前、括号里是逗号分隔的操作数的复合表达式，求值时把函数应用到参数上得到返回值。
+    kind: concept
+    requires:
+    - id: prog.lang.expression
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.lang.import:
+    title: 模块与 import 语句
+    desc: 模块是一组函数和其他量的集合；import 语句指定模块名和其中要用的属性名，把它们取到当前程序里使用。
+    kind: term
+    requires:
+    - id: prog.lang.call_expression
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.env.name_binding:
+    title: 绑定与赋值语句
+    desc: 绑定是名字和值之间的关联；赋值语句用等号左边的名字和右边的表达式建立或改写这条关联。
+    kind: concept
+    requires:
+    - id: prog.lang.expression
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.env.environment:
+    title: 环境
+    desc: 解释器在求值时维护的一块记录名字、值和它们之间绑定的存储。
+    kind: concept
+    requires:
+    - id: prog.env.name_binding
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.env.rebinding:
+    title: 重新绑定
+    desc: 再执行一条赋值语句，把同一个名字接到另一个值上，原来的绑定随之失效。
+    kind: concept
+    requires:
+    - id: prog.env.name_binding
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.eval.call_rule:
+    title: 嵌套表达式的求值规则
+    desc: 求值调用表达式分两步：先求值操作符和各操作数子表达式，再把函数应用到参数上；这条规则递归地用下去。
+    kind: skill
+    requires:
+    - id: prog.lang.call_expression
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+    - id: prog.env.environment
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.eval.primitive_cases:
+    title: 数字与名字的求值
+    desc: 递归求值到底时的两种基本情况：数字求值得到它表示的数，名字求值得到它在当前环境里绑定的值。
+    kind: concept
+    requires:
+    - id: prog.eval.call_rule
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.eval.expression_tree:
+    title: 表达式树
+    desc: 把一次求值过程画成的树：每个节点是一个表达式和它的值，分支是它的子表达式，值从叶往根逐层合并。
+    kind: concept
+    requires:
+    - id: prog.eval.call_rule
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.lang.statement_execution:
+    title: 语句被执行，不被求值
+    desc: 语句不产生值，它的作用是对环境做出某种改动（例如建立一条绑定）。
+    kind: concept
+    requires:
+    - id: prog.env.name_binding
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.func.pure_function:
+    title: 纯函数
+    desc: 只根据参数返回一个值的函数：除返回值外不产生别的影响，同样的参数总是返回同样的值。
+    kind: concept
+    requires:
+    - id: prog.lang.call_expression
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.func.non_pure_function:
+    title: 非纯函数与副作用
+    desc: 除返回值之外还会产生副作用的函数；副作用指对解释器或计算机状态做出的改变。
+    kind: concept
+    requires:
+    - id: prog.func.pure_function
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.func.print:
+    title: print 与 None
+    desc: print 的副作用是把参数输出到屏幕，它的返回值总是 None（表示“什么都没有”的特殊值）。
+    kind: term
+    requires:
+    - id: prog.func.non_pure_function
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.func.def_statement:
+    title: def 语句
+    desc: 创建（定义）一个新的用户定义函数并把它绑定到一个名字上的语句；整个语句被当作一步处理。
+    kind: term
+    requires:
+    - id: prog.lang.statement_execution
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+    - id: prog.lang.call_expression
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.func.formal_parameter:
+    title: 形式参数
+    desc: 函数定义里写在函数名后括号中的名字，在函数体里指代被传进来的那个参数。
+    kind: term
+    requires:
+    - id: prog.func.def_statement
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.func.user_defined_function:
+    title: 用户定义函数
+    desc: 解释器里本来没有、由 def 语句创建出来的函数，它表示一段复合操作。
+    kind: concept
+    requires:
+    - id: prog.func.def_statement
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.func.signature:
+    title: 函数签名
+    desc: 对一个函数形式参数的描述，也就是函数的名字和它允许接受的参数个数。
+    kind: term
+    requires:
+    - id: prog.func.formal_parameter
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.env.frame:
+    title: 帧
+    desc: 环境里的一段（画成盒子），里面装着一组绑定；一个环境是帧的一个序列。
+    kind: concept
+    requires:
+    - id: prog.env.environment
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.func.applying_user_function:
+    title: 应用用户定义函数
+    desc: 先新建一个只属于这次调用的局部帧、把实参绑定到形参名上，再在这个帧排头组成的环境里执行函数体。
+    kind: skill
+    requires:
+    - id: prog.env.frame
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+    - id: prog.func.def_statement
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+    - id: prog.func.formal_parameter
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.env.name_evaluation:
+    title: 名字求值
+    desc: 一个名字求值得到当前环境中“最早含有该名字”的那个帧里绑定的值（从内往外检查，最先找到的）。
+    kind: concept
+    requires:
+    - id: prog.env.frame
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.env.shadowing:
+    title: 遮蔽
+    desc: 函数体里同名的局部名优先于全局帧里的绑定，因此在函数体内部看不到同名的全局名字。
+    kind: concept
+    requires:
+    - id: prog.env.name_evaluation
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.env.environment_diagram:
+    title: 环境图
+    desc: 把程序某一刻的环境画成的图：帧画成盒子、框里写名字到值的绑定，函数画成 func 开头的一行。
+    kind: skill
+    requires:
+    - id: prog.env.frame
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+    - id: prog.func.applying_user_function
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.env.intrinsic_name:
+    title: 固有名与绑定名
+    desc: 固有名是函数对象自身携带的名字，帧里的名字只是指向这个函数的一条绑定名，两者可以不同。
+    kind: concept
+    requires:
+    - id: prog.env.frame
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+    - id: prog.env.rebinding
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.func.local_name:
+    title: 局部名与作用域
+    desc: 作用域只限于定义它的那个函数体内部的名字；形参和函数体里赋值出来的名字都属于局部名。
+    kind: concept
+    requires:
+    - id: prog.func.applying_user_function
+      kind: required
+      by: 20261002-192721-prog-02-functions-r1
+  prog.data.dict:
+    title: 字典（dict）
+    desc: Python 里把「键 → 值」成对存起来的一类值，用 d['key'] 取值、d['key'] = value 存值。
+    kind: concept
+  prog.data.object-metaphor:
+    title: 对象（object）
+    desc: 把数据值和行为打包在一起的一类值：既有属性又有方法，两者都用点号访问。
+    kind: concept
+  prog.data.dispatch-dict:
+    title: 分派字典
+    desc: 键为字符串消息、值为函数或数据的字典，用消息名取出行为来执行。
+    kind: concept
+    requires:
+    - id: prog.data.dict
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.class-instance:
+    title: 类与实例
+    desc: 类是某个类型所有对象的模板，每个对象是某个类的实例，创建实例叫实例化。
+    kind: concept
+    requires:
+    - id: prog.data.object-metaphor
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.class-statement:
+    title: class 语句
+    desc: '用 class <name>: 加一段 suite 定义类，suite 里 def 或赋值绑定的名字成为类的属性。'
+    kind: concept
+    requires:
+    - id: prog.oop.class-instance
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.constructor-init:
+    title: __init__（构造函数）
+    desc: 类里负责初始化新对象的方法，实例化时自动执行，self 绑定刚创建出来的对象。
+    kind: concept
+    requires:
+    - id: prog.oop.class-statement
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.instance-attribute:
+    title: 实例属性
+    desc: 绑定在某个具体对象上的「名字—值」对，只属于这个对象，不同实例互相独立。
+    kind: concept
+    requires:
+    - id: prog.oop.class-instance
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.method:
+    title: 方法
+    desc: 定义在类里、作用于该类对象的函数，用点号在某个实例上被调用。
+    kind: concept
+    requires:
+    - id: prog.oop.class-instance
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+    - id: prog.oop.instance-attribute
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.self:
+    title: self
+    desc: 方法（含 __init__）的第一个形参，绑定调用这个方法时所用的那个对象。
+    kind: term
+    requires:
+    - id: prog.oop.method
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.dot-expression:
+    title: 点表达式
+    desc: 「表达式 + 点 + 名字」组成的表达式，值是左边对象的同名属性的值。
+    kind: concept
+    requires:
+    - id: prog.oop.instance-attribute
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.bound-method:
+    title: 绑定方法
+    desc: 把函数和它将被调用的那个对象绑在一起的值，已经带上了作为第一个实参的实例。
+    kind: concept
+    requires:
+    - id: prog.oop.self
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+    - id: prog.oop.dot-expression
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.class-attribute:
+    title: 类属性
+    desc: class 语句 suite 里方法之外的赋值创建的属性，属于类本身，被所有实例共享。
+    kind: concept
+    requires:
+    - id: prog.oop.class-statement
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.attribute-lookup:
+    title: 属性的名字解析
+    desc: 点表达式取属性时先在实例属性里找，找不到再到类里找，是函数就返回绑定方法。
+    kind: concept
+    requires:
+    - id: prog.oop.class-attribute
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+    - id: prog.oop.bound-method
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.object-identity:
+    title: 对象身份（is / is not）
+    desc: 用户定义类的每个实例身份唯一：同样参数实例化两次得到两个不同对象，赋值不创建新对象。
+    kind: concept
+    requires:
+    - id: prog.oop.class-instance
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.implementing-object-system:
+    title: 用函数和字典实现对象系统
+    desc: 给实例、类、基类各做一个分派字典并互相传消息，就能复现内置对象系统的核心功能。
+    kind: concept
+    requires:
+    - id: prog.data.dispatch-dict
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.make-instance:
+    title: make_instance
+    desc: 返回一个响应 get/set 两条消息的实例字典，实例属性存在它自己的 attributes 字典里。
+    kind: skill
+    requires:
+    - id: prog.oop.implementing-object-system
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.bind-method:
+    title: bind_method
+    desc: 把函数变成绑定方法：调用时把 instance 插在参数列表最前面，这就是 self 的由来。
+    kind: skill
+    requires:
+    - id: prog.oop.bound-method
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+    - id: prog.oop.make-instance
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.make-class:
+    title: make_class
+    desc: 返回一个响应 get/set/new 三条消息的类字典，get 找不到名字时问 base_class。
+    kind: skill
+    requires:
+    - id: prog.oop.make-instance
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.init-instance:
+    title: init_instance
+    desc: 先 make_instance 造实例，再取出 __init__ 并调用它，最后返回这个实例。
+    kind: skill
+    requires:
+    - id: prog.oop.make-class
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+    - id: prog.oop.constructor-init
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.implemented-account:
+    title: 用自己实现的对象系统写账户
+    desc: make_account_class() 用局部名字定义 __init__/deposit/withdraw，再 return make_class(locals())。
+    kind: skill
+    requires:
+    - id: prog.oop.make-class
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+    - id: prog.oop.init-instance
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.oop.instance-dict:
+    title: __dict__
+    desc: Python 里用户定义类的实例存实例属性的特殊属性，一个真正的字典。
+    kind: term
+    requires:
+    - id: prog.oop.implemented-account
+      kind: required
+      by: 20261002-192754-prog-03-objects-r2
+  prog.py.source-code:
+    title: 源代码
+    desc: 源代码是用程序设计语言写成的文本，通常放在 .py 文件里，交给解释器读取和执行。
+    kind: concept
+  prog.py.interpreter:
+    title: 解释器
+    desc: 解释器是一个程序：它把源代码读进来，按一套确定的规则执行里面的语句、算出表达式的值。
+    kind: concept
+    requires:
+    - id: prog.py.source-code
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.statement-expression:
+    title: 语句与表达式
+    desc: 语句和表达式是 Python 代码的两类组成部分：语句描述要做的动作，表达式描述一次计算。
+    kind: concept
+    requires:
+    - id: prog.py.source-code
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.evaluation:
+    title: 求值
+    desc: 求值是解释器按确定的规则算出一个表达式的值的过程。
+    kind: concept
+    requires:
+    - id: prog.py.statement-expression
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.invoking-interpreter:
+    title: 启动解释器
+    desc: 在终端里用 python（Windows 上也可以 py）把解释器跑起来：不带文件名进入交互模式，带脚本文件名就读那个文件。
+    kind: skill
+    requires:
+    - id: prog.py.interpreter
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.interactive-mode:
+    title: 交互模式
+    desc: 解释器从终端读代码时的运行方式：它打印提示符 >>>，你敲一行它执行一行，结果直接打在下面。
+    kind: term
+    requires:
+    - id: prog.py.invoking-interpreter
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.script-file:
+    title: 脚本文件
+    desc: 里面是要交给解释器执行的 Python 代码的文本文件；把文件名作为参数交给解释器，它就读取并执行这个文件。
+    kind: concept
+    requires:
+    - id: prog.py.invoking-interpreter
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.assignment:
+    title: 赋值语句
+    desc: 形如 `名字 = 表达式` 的语句：它先对右边的表达式求值，再让左边的名字指向那个值。
+    kind: term
+    requires:
+    - id: prog.py.statement-expression
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.name-binding:
+    title: 名字绑定
+    desc: 让一个名字指向某个对象的操作；名字本身不是对象，名字通过绑定指到对象上。
+    kind: concept
+    requires:
+    - id: prog.py.assignment
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.object:
+    title: 对象
+    desc: 把数据和操作这些数据的逻辑捆在一起的东西；在 Python 里一个值就是一个对象。
+    kind: concept
+    requires:
+    - id: prog.py.name-binding
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.process:
+    title: 进程
+    desc: 主机上正在运行的一个程序，也是主机分配给这个程序的那套资源（内存、打开的文件等）；进程之间互相隔离，不共用内存。
+    kind: concept
+    requires:
+    - id: prog.py.interpreter
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.runtime:
+    title: runtime（运行时）
+    desc: 一个 Python 程序跑起来之后才存在的那一切：正在运行的进程、里面加载起来的解释器、内存里的名字和对象，以及它这次运行的状态；程序一结束，runtime 就没了。
+    kind: concept
+    requires:
+    - id: prog.py.process
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+    - id: prog.py.interpreter
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.module:
+    title: 模块
+    desc: 一个包含 Python 定义和语句的文件，文件名就是模块名加上后缀 .py。
+    kind: concept
+    requires:
+    - id: prog.py.script-file
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.import-statement:
+    title: import 语句
+    desc: 把一个模块里的定义取出来，把相应的名字绑定到你当前这个文件里。
+    kind: term
+    requires:
+    - id: prog.py.module
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.standard-library:
+    title: 标准库
+    desc: 随 Python 解释器一起安装的一批现成模块，不用自己写、import 就能用。
+    kind: concept
+    requires:
+    - id: prog.py.module
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.import-once:
+    title: 每个会话只导入一次
+    desc: 出于效率，一个模块在一个解释器会话里只会被导入一次：模块里的可执行语句只在它第一次被导入时执行，所以改了模块代码要重启解释器才会生效。
+    kind: concept
+    requires:
+    - id: prog.py.module
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.argv:
+    title: sys.argv
+    desc: sys 模块里的一个列表，元素是字符串：解释器把脚本名和它后面的参数依次放进这个列表。
+    kind: term
+    requires:
+    - id: prog.py.script-file
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.py.dunder-name-main:
+    title: 'if __name__ == "__main__":'
+    desc: 一个惯用判断：模块被当脚本直接运行时 __name__ 是字符串 '__main__'，被 import 时是模块名；于是写在它里面的代码只在直接运行时执行。
+    kind: term
+    requires:
+    - id: prog.py.module
+      kind: required
+      by: 20261002-194358-prog-01-runtime-r4
+  prog.shell.redirect:
+    title: 重定向 >
+    desc: shell 的一个符号：把一条命令的输出写进一个文件（不存在就新建，已存在就覆盖），这样输出就不只是从屏幕上闪过、而是留在磁盘上。
+    kind: term
