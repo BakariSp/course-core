@@ -284,6 +284,11 @@ main.wide { max-width: 1560px; }
 .labterm .term { flex: 1 1 auto; display: flex; flex-direction: column; margin-top: 0; min-height: 0; cursor: text; }
 .labterm .term .out { flex: 1 1 auto; max-height: none; }
 .labterm .lab-tabs { display: flex; gap: 4px; }
+/* 收起练习场（F-113）：只留一条竖着的「练习场」按钮，讲解占满；状态记在浏览器里 */
+.course.has-lab.lab-min { grid-template-columns: 220px minmax(0, 1fr) 40px; }
+.labterm .lab-open { display: none; }
+.labterm.min > * { display: none; }
+.labterm.min > .lab-open { display: block; writing-mode: vertical-rl; font-size: 13px; padding: 10px 6px; letter-spacing: 2px; }
 .labterm .lab-tabs button { font-size: 12.5px; padding: 3px 12px; }
 .labterm .lab-tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .labterm .files { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
@@ -299,11 +304,15 @@ main.wide { max-width: 1560px; }
 .term .ps.outside { color: #f0a44b; }
 @media (max-width: 1100px) {
   .course.has-lab { grid-template-columns: minmax(0, 1fr) minmax(320px, 42%); }
+  .course.has-lab.lab-min { grid-template-columns: minmax(0, 1fr) 40px; }
   .course.has-lab .toc { grid-column: 1 / -1; position: static; max-height: none; }
 }
 @media (max-width: 760px) {
   .course.has-lab { grid-template-columns: 1fr; }
   .labterm { position: static; height: 60vh; }
+  .course.has-lab.lab-min { grid-template-columns: 1fr; }
+  .labterm.min { height: auto; }
+  .labterm.min > .lab-open { writing-mode: horizontal-tb; letter-spacing: 0; }
 }
 .toc a.skipped .mark { color: var(--warn); }
 .load-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 5px; vertical-align: middle; }
@@ -1179,6 +1188,7 @@ async function showCourse(unitId, planId) {
   const term = hasLab ? labTerminal() : null;
   document.getElementById("app").replaceChildren(
     $("div", { class: "course" + (hasLab ? " has-lab" : "") }, toc, lesson, term ? term.el : null));
+  term?.mounted();
 
   // ---- 版本（D-034、D-044）：每一版都在，进度按版本记；切换只是换"现在用哪一版" ----
   function versionBar() {
@@ -1671,9 +1681,18 @@ async function showCourse(unitId, planId) {
       tabT.classList.toggle("on", name === "term"); tabF.classList.toggle("on", name === "files");
       if (name === "files") listFiles(openPath).catch(e => setStatus(e.message, "warn")); else input.focus();
     }
+    // 收起 / 展开（F-113）：用不到时收成一条，记在浏览器里；讲解里点「放进终端」「在文件里打开」会自动展开
+    const MIN_KEY = "lab-collapsed";
+    const collapse = min => {
+      el.classList.toggle("min", min);
+      el.closest(".course")?.classList.toggle("lab-min", min);
+      try { min ? localStorage.setItem(MIN_KEY, "1") : localStorage.removeItem(MIN_KEY); } catch {}
+    };
     const el = $("aside", { class: "labterm" },
+      $("button", { class: "lab-open", title: "展开练习场", onclick: () => { collapse(false); input.focus(); } }, "练习场 ◂"),
       $("div", { class: "lab-head" }, $("b", {}, "练习场"), $("div", { class: "lab-tabs", role: "tablist" }, tabT, tabF),
-        $("span", { class: "spacer" }), restore, reset),
+        $("span", { class: "spacer" }), restore, reset,
+        $("button", { title: "收起练习场，讲解占满", onclick: () => collapse(true) }, "收起 ▸")),
       $("div", { class: "lab-where hint" }, "位置：", where, " · 也可以在 Git Bash 里 cd 过去"),
       termBox, files);
     act("open").then(r => {
@@ -1683,8 +1702,11 @@ async function showCourse(unitId, planId) {
       if (String(r.bash).startsWith("error")) print(r.bash.slice(7), "warn");
       else print("练习场准备好了。命令都在这个目录里执行，变量和 cd 会保留到下一条命令。", "dim");
     }).catch(e => print(e.message, "warn"));
-    return { el, print, put: cmd => { show("term"); input.value = cmd; input.focus(); },
-             openFile: path => { show("files"); openFile(path); } };
+    let saved = false;
+    try { saved = localStorage.getItem(MIN_KEY) === "1"; } catch {}
+    return { el, print, mounted: () => collapse(saved),
+             put: cmd => { collapse(false); show("term"); input.value = cmd; input.focus(); },
+             openFile: path => { collapse(false); show("files"); openFile(path); } };
   }
 
   function go(i) {
