@@ -8,7 +8,7 @@ from studykit.domain.errors import DomainError
 from studykit.domain.plan_check import PlanLimits
 from studykit.specs.cs_practice import code as code_checker
 from studykit.specs.cs_practice import plan_rules
-from studykit.specs.cs_practice.practice import BashPractice, LabError, find_bash, remove_tree
+from studykit.specs.cs_practice.practice import BashPractice, LabError, find_bash, remove_tree, run_in
 from studykit.specs.cs_practice.terminal import Sandbox
 
 from tests.conftest import LAB, plan_v2
@@ -211,6 +211,19 @@ def test_lab_terminal_keeps_state_and_warns_outside(app, unit, tmp_path):
     assert app.course.lab(unit, "run", 0, "pwd")["cwd"] == info["lab_posix"]
     first = app.store.query("me", verbs=["practiced"])[0]
     assert first.payload == {"op": "run", "cmd": "cd logs && x=5", "rc": 0, "outside": False} and first.plan == "run-2"
+
+
+PY_ZH = "python -c \"print('共 2 条记录')\" > out.txt"
+
+
+@needs_bash
+def test_lab_python_writes_utf8_when_redirected(app, unit, tmp_path):
+    """中文 Windows 上 Python 重定向进文件默认用 GBK，检查按 UTF-8 读就对不上（prog-01 备课卡住的原因）。"""
+    run_in(find_bash(), tmp_path, PY_ZH)                                  # 自动检验跑的练习场
+    assert (tmp_path / "out.txt").read_bytes().decode("utf-8").strip() == "共 2 条记录"
+    app.course.lab(unit, "open", 0)                                       # 学习者用的练习终端
+    app.course.lab(unit, "run", 0, PY_ZH)
+    assert (tmp_path / "labs" / unit / "out.txt").read_bytes().decode("utf-8").strip() == "共 2 条记录"
 
 
 @needs_bash

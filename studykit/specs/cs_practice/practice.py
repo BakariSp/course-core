@@ -93,9 +93,13 @@ def _force(func, path, _exc):
     func(path)
 
 
+# WHY: 中文 Windows 上 Python 重定向进文件默认按 GBK 写，检查按 UTF-8 读就对不上；PYTHONUTF8 让它统一写 UTF-8。
+SHELL_ENV = dict(CHERE_INVOKING="1", LANG="C.UTF-8", PAGER="cat", GIT_PAGER="cat", PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+
+
 def run_in(bash: str, directory: Path, command: str, timeout: int = TIMEOUT) -> tuple[int, str]:
     """在 directory 里开一个新的 bash 跑一条命令（$LAB 指向它）。"""
-    env = dict(os.environ, CHERE_INVOKING="1", LANG="C.UTF-8", LAB=str(directory), PAGER="cat", GIT_PAGER="cat")
+    env = dict(os.environ, **SHELL_ENV, LAB=str(directory))
     try:
         proc = subprocess.run([bash, "--login", "-c", 'cd "$LAB" && ' + command],
                               cwd=directory, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
@@ -342,7 +346,7 @@ class Shell:
     def _environ(self) -> dict:
         env = dict(os.environ)
         # CHERE_INVOKING：Git Bash 的登录脚本默认会 cd 到 home，设了它就留在当前目录。
-        env.update(CHERE_INVOKING="1", LANG="C.UTF-8", LAB=str(self.env.lab_dir(self.unit)), PAGER="cat", GIT_PAGER="cat")
+        env.update(SHELL_ENV, LAB=str(self.env.lab_dir(self.unit)))
         return env
 
     def _start(self) -> None:
