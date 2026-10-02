@@ -146,7 +146,7 @@ class QuizMaker:
         info = prev.input.get("repair") or {}
         rnd = int(info.get("round", 0)) + 1
         data = {**{k: v for k, v in prev.input.items() if k not in ("stage", "repair")},
-                "repair": {"of": prev.id, "round": rnd, "allowed": repair_scope(findings), "findings": [f.as_dict() for f in findings]}}
+                "repair": {"of": prev.id, "root": info.get("root", prev.id), "round": rnd, "allowed": repair_scope(findings), "findings": [f.as_dict() for f in findings]}}
         found = []
         for f in findings:
             found.append(f"- `{f.address or '（整套）'}`（{f.evaluator}）：{f.what}")
@@ -236,7 +236,7 @@ class QuizMaker:
         rubric = (agent.dir / agent.spec["eval"]["rubric"]).read_text(encoding="utf-8")
         blocks = [f"## {a}\n\n```json\n{json.dumps(v, ensure_ascii=False, indent=1)}\n```" for a, v in quiz_parts(quiz).items()]
         (ws / "review_input.md").write_text("\n\n".join([
-            "# 评分标准\n\n" + rubric, "# 出题人拿到的简报\n\n" + (ws / "brief.md").read_text(encoding="utf-8"),
+            "# 评分标准\n\n" + rubric, "# 出题人拿到的简报\n\n" + hs.review_brief(run),
             "# 单元题（按地址）\n\n" + "\n\n".join(blocks)]), encoding="utf-8")
         model = f"{conf['model']['provider']}/{conf['model']['id']}"
         rv = hs.versions.record(f"{AGENT}#reviewer", {"system": system, "rubric": rubric}, {"model": model})

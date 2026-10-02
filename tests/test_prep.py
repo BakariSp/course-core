@@ -200,6 +200,9 @@ def test_prepare_repairs_only_the_broken_section_and_publishes(app, runtime, pag
            [["fetch_url", "submit_section"]] * 4 + [["fetch_url", "submit_repair"]]   # 知识库 → 大纲 → 4 节 → 只修第 3 节
     assert r["rounds"][0]["run"].endswith("-a")                         # 第 1 轮检验的是拼好的课程计划
     assert len(runtime.reviews) == 2 and "## /sections/2 · 第 3 节 s2" in runtime.reviews[0]   # 评审模型每轮看一次，按地址
+    # 修复轮的评审看原始简报：修复简报里有修之前的计划和上一轮的发现，评审会照着旧版把修好的问题再报一遍
+    assert "定点修复" not in runtime.reviews[1] and "echo 3 > r2.txt" not in runtime.reviews[1]
+    assert runtime.reviews[1].count("## /sections/2 · 第 3 节") == 1
     # 每一轮按步骤记账，评审模型的钱也算进去（假 runtime：每次运行 $0.01，每次评审 $0.002）
     assert r["rounds"][0]["costs"] == {"调研": 0.01, "大纲": 0.01, "各节": 0.04, "评审": 0.002}
     assert r["rounds"][1]["costs"] == {"修复": 0.01, "评审": 0.002}

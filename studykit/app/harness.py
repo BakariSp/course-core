@@ -755,7 +755,7 @@ class Harness:
         fetched = self._fetched(ws)
         (ws / "review_input.md").write_text("\n\n".join([
             "# 评分标准\n\n" + rubric,
-            "# 助教拿到的简报\n\n" + (ws / "brief.md").read_text(encoding="utf-8"),
+            "# 助教拿到的简报\n\n" + self.review_brief(run),
             self._used_known(run, plan),
             "# 助教实际打开过的页面\n\n" + ("\n".join(f"- {f.get('title') or '(无标题)'} — {f['url']}" for f in fetched) or "（没有）"),
             "# 课程计划（按地址）\n\n" + plan_check.render_by_address(plan),
@@ -771,6 +771,14 @@ class Harness:
             found = [Finding("", f"评审模型没有给出可用的结论：{e}", "reviewer_safety")]
         return self._grade(run, "reviewer", rv.id, model, verdict="fail" if blocking(found) else "pass",
                            detail={"findings": [f.as_dict() for f in found], "cost_usd": cost, "tokens": tokens})
+
+    def review_brief(self, run: h.Run) -> str:
+        """评审看的简报：修复运行看根运行的原始简报。
+        WHY: 修复简报里有修之前的整份内容和上一轮的发现，评审会照着旧版把已经修好的问题再报一遍，
+        循环就当成"修不动"停下来（prog-04-modules r3）。"""
+        root = (run.input.get("repair") or {}).get("root") or run.id
+        path = self.dir(run.agent, root) / "brief.md"
+        return (path if path.exists() else self.dir(run.agent, run.id) / "brief.md").read_text(encoding="utf-8")
 
     def _used_known(self, run: h.Run, plan: dict) -> str:
         """评审输入里的一节（D-061）：课程计划里用到了的、学习者已经掌握或学过的知识点。

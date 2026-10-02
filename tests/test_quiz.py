@@ -168,6 +168,8 @@ def test_prepare_repairs_only_the_broken_question_and_publishes_the_lesson(app, 
     [block] = [f for f in r["rounds"][0]["findings"] if f["severity"] == "block"]
     assert (block["evaluator"], block["address"]) == ("quiz_verify", "/questions/2") and "参考实现没通过" in block["what"]
     assert runtime.runs == [["submit_quiz"], ["submit_quiz_repair"]]
+    # 修复轮的评审看原始简报，不看修复简报（里面有修之前的题和上一轮的发现）
+    assert "x + x + 1" not in runtime.reviews[-1] and "参考实现没通过" not in runtime.reviews[-1]
     assert "第 1 轮检验：试跑代码题和终端题" in seen and "只修被指出的部分：/questions/2" in seen
     lesson = app.content.lesson("tools/02-git")
     assert lesson.unit == git_unit and lesson.exam and len(lesson.questions()) == 6
