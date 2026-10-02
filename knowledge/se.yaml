@@ -1,0 +1,178 @@
+# 知识图（D-020、D-047）：节点 + 先修关系。状态不写在这里，由证据算出（study.py kg）。
+# requires 每条：id、kind（required 必须先会 / helpful 先会更好）、by（谁说的：运行 id 或 learner）。
+# misconceptions：常见误解 id → desc（说明）、by（谁提的）；题目的得分点用它说明错在哪（D-056）。
+topic: se
+nodes:
+  se.req.functional-spec:
+    title: functional specification（功能规格）
+    desc: 用 human language（自然语言）写的、逐处描述程序应该怎样工作的文档；它是把设计想出来、并在团队里沟通这个设计的产物。
+    kind: concept
+  se.req.spec-designs-in-words:
+    title: designing the product in a human language
+    desc: 用几段文字描述功能、快速迭代设计的做法：文字上改一版几分钟，代码里改一版按周算。
+    kind: concept
+    requires:
+    - id: se.req.functional-spec
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.req.spec-saves-communication:
+    title: save time communicating（把设计只沟通一次）
+    desc: spec 把「程序应该怎样工作」写成所有人读的同一份文档，而不是各自去问写代码的人。
+    kind: concept
+    requires:
+    - id: se.req.functional-spec
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.req.nail-decisions:
+    title: nail down design decisions（把设计决定钉下来）
+    desc: 写完整 spec 时把大大小小的设计决定固定下来，让被掩盖的空白暴露出来。
+    kind: concept
+    requires:
+    - id: se.req.functional-spec
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.shaping:
+    title: shape / shaping
+    desc: 下注前把抽象的项目想法变具体的工作：从用户视角想清楚它怎么工作、什么在里面、什么不在。
+    kind: concept
+  se.shape.raw-idea:
+    title: raw idea
+    desc: 用几个词说出来、还没被 shape 过的请求或功能想法。
+    kind: concept
+    requires:
+    - id: se.shape.shaping
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.narrow-the-problem:
+    title: narrow down the problem
+    desc: 把一句请求收窄成一个具体问题情境：问「你什么时候想要它、当时在做什么」。
+    kind: skill
+    requires:
+    - id: se.shape.raw-idea
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.baseline:
+    title: baseline
+    desc: 没有要建的这个东西时，客户现在在做的事；拿它当设计的对照。
+    kind: concept
+    requires:
+    - id: se.shape.narrow-the-problem
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.appetite:
+    title: appetite
+    desc: 愿意在一个项目上花的时间量（时间预算）；从数字出发得到一个设计。
+    kind: concept
+    requires:
+    - id: se.shape.shaping
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.fixed-time-variable-scope:
+    title: fixed time, variable scope
+    desc: 先定花多少时间，再在这个约束下设计出方案；时间固定、范围可变。
+    kind: concept
+    requires:
+    - id: se.shape.appetite
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.level-of-abstraction:
+    title: level of abstraction
+    desc: 一个描述里保留多少、省略多少细节的层次；shaping 在太模糊和太具体之间工作。
+    kind: concept
+    requires:
+    - id: se.shape.shaping
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.shaped-work-properties:
+    title: rough / solved / bounded
+    desc: shaped work 的三个性质：粗糙（一眼看出没做完）、已经想过（宏观上连得起来）、有边界（说清不做什么）。
+    kind: concept
+    requires:
+    - id: se.shape.shaping
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.elements:
+    title: elements
+    desc: shaping 的输出：一组具体到可以照着做的方案元素。
+    kind: concept
+    requires:
+    - id: se.shape.shaping
+      kind: required
+      by: 20261002-233359-se-00-req-a
+    - id: se.shape.level-of-abstraction
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.rabbit-hole:
+    title: rabbit hole
+    desc: 项目里太未知、太复杂或太开放，以至于不能下注的部分。
+    kind: concept
+    requires:
+    - id: se.shape.elements
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.find-rabbit-holes:
+    title: look for rabbit holes
+    desc: 把使用场景慢动作走一遍、再逐个质疑每部分可行性的找洞做法。
+    kind: skill
+    requires:
+    - id: se.shape.rabbit-hole
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.patch-a-hole:
+    title: patch a hole
+    desc: 在方案里直接指定一个（哪怕不完美的）做法，把不确定性从项目里拿掉。
+    kind: skill
+    requires:
+    - id: se.shape.rabbit-hole
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.shape.out-of-bounds:
+    title: declare out of bounds
+    desc: 明确写出这次不支持的用例，把项目留在 appetite 之内。
+    kind: skill
+    requires:
+    - id: se.shape.elements
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.test.given-when-then:
+    title: Given-When-Then
+    desc: 把行为写成 given（前置状态）、when（行为）、then（预期变化）三段的例子写法。
+    kind: concept
+  se.test.specification-by-example:
+    title: SpecificationByExample
+    desc: 用具体例子充当系统规格的做法；例子既是规格又是测试。
+    kind: concept
+    requires:
+    - id: se.test.given-when-then
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.test.four-phase-test:
+    title: Four-Phase Test / Arrange-Act-Assert
+    desc: 把测试分成 Setup、Exercise、Verify、Teardown 四段的结构；GWT 是它的重新表述。
+    kind: concept
+    requires:
+    - id: se.test.given-when-then
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.req.counter-example:
+    title: counter-example（反例）
+    desc: then 写成「不该发生什么」的 Given-When-Then 例子。
+    kind: concept
+    requires:
+    - id: se.test.given-when-then
+      kind: required
+      by: 20261002-233359-se-00-req-a
+  se.req.convergence:
+    title: 需求收敛（converged）
+    desc: 写代码前能写出起始状态、动作、预期变化和反例，且没有未处理的洞——写不出来就还没收敛。
+    kind: concept
+    requires:
+    - id: se.req.counter-example
+      kind: required
+      by: 20261002-233359-se-00-req-a
+    - id: se.shape.patch-a-hole
+      kind: required
+      by: 20261002-233359-se-00-req-a
+    - id: se.shape.out-of-bounds
+      kind: required
+      by: 20261002-233359-se-00-req-a
