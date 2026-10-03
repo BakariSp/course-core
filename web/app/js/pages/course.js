@@ -63,16 +63,18 @@ function phases(c, units, rerender) {
           h("h3", {}, p.title),
           p.fills.length ? h("span", { class: "small muted" }, "补 " + p.fills.map(capName).join("、")) : null,
           h("span", { class: "small muted num" }, `${done}/${us.length} 课学完`))),
-        h("div", { class: "group-body" }, h("div", { class: "list" }, us.map(u => unitRow(u, units, rerender)))));
+        h("div", { class: "group-body" }, h("div", { class: "list" }, us.map((u, j) => unitRow(u, units, rerender, `${i + 1}-${j + 1}`)))));
     })));
 }
 
-function unitRow(u, units, rerender) {
+// no：阶段内编号「第几阶段-第几课」，和导师说话时用（F-121）；展开后再给单元 id
+function unitRow(u, units, rerender, no) {
   const facts = shortOf(u);
   return h("details", {},
     h("summary", { class: "item", style: "cursor:pointer" },
       badge(badgeOf(u)),
       h("div", { class: "row", style: "gap:6px" },
+        no ? h("span", { class: "small muted num" }, no) : null,
         h("span", { class: "item-title" }, u.title),
         facts ? h("span", { class: "small muted num" }, facts) : null,
         ...u.state.tags.map(t => h("span", { class: "tag tag--accent" }, TAGS[t] || t))),
@@ -80,6 +82,7 @@ function unitRow(u, units, rerender) {
     h("div", { class: "row", style: "padding:var(--sp-2) var(--sp-4) var(--sp-3);gap:var(--sp-3)" },
       h("span", { class: "small", style: "flex:1;min-width:200px" }, explain(u, units)),
       unitAction(u, rerender),
+      h("code", { class: "xs muted" }, u.id),
       h("a", { class: "small", href: `#u.${u.id}` }, "单元详情 →")));
 }
 
