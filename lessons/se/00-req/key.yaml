@@ -1,0 +1,127 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer:
+    - A
+    - B
+    parts:
+    - concept: se.req.nail-decisions
+    - concept: se.req.spec-saves-communication
+    - concept: se.req.spec-designs-in-words
+      misconception: spec_speeds_up_ai_codegen
+    - concept: se.req.functional-spec
+      misconception: spec_replaces_testing
+    explain: 'A、B 对。Spolsky 讲的重点是：spec 让设计先以自然语言的形式存在，设计决定（design decision）在文字里就被钉下来——文字里改一个决定只改几行字，代码里改同一个决定要改代码、重跑、重测；同时因为设计只写一次、所有人读同一份，省掉了「每个人再口头解释一遍」的沟通。
+
+      C 错：spec 不是提示词技巧，它的价值在于先在文字里做设计，而不是让生成变快。
+
+      D 错：spec 说清行为不等于验证过实现，验收例子跑起来仍然是测试。'
+  q2:
+    blanks:
+    - - narrow down the problem
+      - narrow down
+      - narrowing down the problem
+      - narrow the problem
+      - narrow the problem down
+      - 收窄
+      - 把问题收窄
+    - - baseline
+    explain: '（1）narrow down the problem（把问题收窄；也常简称 narrow down）：raw idea 只是一句话，要把它逼成一句具体的问题——谁、在什么场景、要少做哪件事。课程里给出的完整说法是三个词
+      narrow down the problem，只写核心的 narrow down 也算答对。
+
+      （2）baseline（现在是怎么做的）：没有这个功能时，用户此刻在做的事。有了 baseline 才能说清这个功能到底帮 TA 省掉了什么；它描述的是现在，不是「我们以后打算怎么做」。'
+    parts:
+    - concept: se.shape.narrow-the-problem
+      misconception: jump_to_solution_form
+    - concept: se.shape.baseline
+      misconception: baseline_as_future_solution
+  q3:
+    blanks:
+    - - appetite
+    - - scope
+    parts:
+    - concept: se.shape.appetite
+      misconception: appetite_as_estimate
+    - concept: se.shape.fixed-time-variable-scope
+      misconception: cut_time_not_scope
+    explain: '（1）appetite。它和 estimate 方向相反：estimate 从设计出发、以数字结束（先想清楚怎么做，再估要多久）；appetite 从数字出发、以设计结束（先定愿意花多少时间，再让设计去适应这个时间）。
+
+      （2）scope。时间固定、范围可变：到点了就必须能拿出来看，被砍的是这次要做的东西（scope），不是把时间往后拖。'
+  q4:
+    answer: C
+    parts:
+    - concept: se.shape.shaped-work-properties
+      misconception: one_liner_counts_as_shaped
+    - concept: se.shape.level-of-abstraction
+      misconception: high_fidelity_mockup_is_shaping
+    - concept: se.shape.level-of-abstraction
+    explain: '第三份（C）对。它粗糙（rough）、已经想过（solved）、有边界（bounded）：说清了这次要做的样子（只读聚合、分组、显示什么），也说了这次不做什么，剩下的让做的人去决定，两个人一周装得下。
+
+      第一份太粗：一句 raw idea 还不是方案，照着它做的人不知道该做成什么样，边界也无从谈起——不是 shaping 完成的状态。
+
+      第二份太细：高保真 mockup 是界面定稿的层次，连断点和动画曲线都定了，把做的人的决定全拿走了，而且这种细度一周做不完——它超出了 shaping 该工作的抽象层次。'
+  q5:
+    rubric:
+    - 指出洞：B 复制过去的那一份和 A 后来的改动的关联没有定——A 改原路径（删一节、改标题）之后，B 账号里的副本要不要跟着变；elements 里第 2、4 条都只说了「复制一份」，没说清复制的是当时的快照还是跟着原路径走的引用（0.4）
+    - patch：二选一给出一个确定行为并说清用户看到什么，例如「复制就是快照：点下『复制到我的路径』的那一刻，把当时的节列表复制进 B 的账号，之后 A 的改动不再影响 B，界面上标注这是某日的快照」（0.35）
+    - out of bounds：明确写出这次划到界外的东西，例如「这次不做原路径与副本之间的同步，也不做 B 给 A 的反馈或评论」（0.25）
+    parts:
+    - concept: se.shape.rabbit-hole
+      level: 4
+      misconception: hole_as_open_question_left_open
+    - concept: se.shape.patch-a-hole
+      level: 4
+    - concept: se.shape.out-of-bounds
+      level: 4
+    explain: '（1）洞：B 复制过去的那一份和 A 的原路径是什么关系。第 4 条只说「复制一份到自己的账号」，而 A 之后还会改原路径——副本跟着变、还是停在复制那一刻，方案里没有答案；这个没答案的问题会让做的人自己决定，做出来的东西可能完全不合预期，所以是
+      rabbit hole。
+
+      （2）patch 是给它定一个答案，例如「复制即快照」：复制的那一刻把节列表复制进 B 的账号，A 之后改原路径不再影响 B，界面上标出这是哪一天的快照。
+
+      （3）out of bounds 是把明确不做的东西写出来，例如「这次不做原路径与副本的同步，也不做评论」。'
+  q6:
+    blanks:
+    - - '4'
+    - - exercise
+      - Exercise
+    - - setup
+      - Setup
+    parts:
+    - concept: se.test.given-when-then
+      misconception: confuse_learned_and_next
+    - concept: se.test.four-phase-test
+    - concept: se.test.four-phase-test
+      misconception: given_is_teardown
+    explain: '（1）4。given 交待了前置状态（已经学完第 3 节），when 是动作（点「下一轮」），then 写动作之后的样子：下一节就是第 4 节。
+
+      （2）Exercise（写 exercise 也对）。四段式是 Setup / Exercise / Verify / Teardown；「点『下一轮』」是被执行的那一个动作，对应 Exercise。
+
+      （3）Setup（写 setup 也对）。Given-When-Then 可以看作四段式的重新表述：given 对应 Setup（把状态摆好），when 对应 Exercise（执行动作），then 对应 Verify（检查结果）；少的
+      Teardown 通常是清理现场，多数验收例子用现成数据看结果，不需要自己清理。'
+  q7:
+    explain: '把六条判据按固定顺序走一遍：键不在、值是 None、或去掉空白后为空，就算缺。返回值固定按六条判据的顺序，不看传进来的 dict 顺序。
+
+
+      这条题对应你要做的事：拿「起始状态 / 动作 / 预期变化 / 反例 / 没处理的洞 / 界外用例」六条逐条对一条需求，说得出缺哪一条——缺一条，这条需求就还没收敛。'
+    solution: "ORDER = (\n    \"starting_state\",\n    \"action\",\n    \"expected_change\",\n    \"counter_example\",\n \
+      \   \"open_hole\",\n    \"out_of_bounds\",\n)\n\n\ndef missing_sections(requirement):\n    missing = []\n    for key\
+      \ in ORDER:\n        value = requirement.get(key)\n        if value is None or not str(value).strip():\n           \
+      \ missing.append(key)\n    return missing\n"
+  q8:
+    answer: B
+    parts:
+    - concept: se.req.counter-example
+      misconception: edge_case_is_counter_example
+    - concept: se.req.counter-example
+    - concept: se.req.counter-example
+      misconception: expected_restated_as_counter
+    - concept: se.shape.out-of-bounds
+      misconception: other_behavior_as_counter
+    explain: 'B 对。反例是这条行为里明确不该发生的那种情况：链接过期了还能看到内容、还能点复制——这正是「失效」没起作用的证据。写下它，AI 的实现只要出现这一种，就是错的。
+
+      A 错：这是正例的边界情况（还差 1 天到期，本来就该能用），属于预期之内，不是「不该发生」。
+
+      C 错：这是把 then 里已经写好的预期又抄了一遍，没有增加新的「不该发生」。
+
+      D 错：这是另一个行为的正常情况（创建者重新生成链接），跟「过期链接该怎么表现」不是同一件事，当反例会让人以为这个行为也坏了。'

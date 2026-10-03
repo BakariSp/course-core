@@ -1,0 +1,145 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer:
+    - A
+    - B
+    explain: A 对：UDP 不建连接、尽力而为，不保证送达、不保证顺序、也不重传——代价是不可靠，好处是没有「等重传」这一层拖累（正好适合能容忍丢一小段的实时语音）。B 对：TCP 提供可靠、按序的字节流，丢包重传、乱序和重复都会替应用整理好，适合一笔都不能少的记录同步。C
+      错：UDP 根本不重传，丢了就是丢了。D 错：TCP 的可靠（不丢、按序）不等于低时延——它反而会为了按序交付而等重传，送达时间不确定。
+    parts:
+    - concept: net.app.transport_service
+      level: 2
+    - concept: net.app.transport_service
+      level: 2
+    - concept: net.transport.udp
+      level: 1
+      misconception: udp_retransmits
+    - concept: net.transport.tcp
+      level: 3
+      misconception: tcp_guarantees_low_latency
+  q2:
+    blanks:
+    - - 非持久
+      - 非持久连接
+    - - GET
+    - - If-Modified-Since
+    explain: '`Connection: close` 表示这条连接发完就关（浏览器下一次取对象要重新建立连接），所以是非持久连接。取一个对象用的请求方法名是 GET。浏览器手里已有副本时用条件 GET：请求里带上 If-Modified-Since（值取上次响应里的
+      Last-Modified），服务器若发现对象没改过就回 304 Not Modified，正文不再重传。'
+    parts:
+    - concept: net.http.persistent
+      level: 2
+      misconception: close_means_persistent
+    - concept: net.http.get
+      level: 1
+      misconception: fetch_object_uses_post
+    - concept: net.http.conditional_get
+      level: 2
+      misconception: conditional_get_header_is_last_modified
+  q3:
+    explain: 做法：先把首部区切出来（第一条空行之前的全部内容），再逐行找字段名是 Content-Length 的那一行，把值 strip 掉多余空格后转成 int；找不到就返回 None。容易写错的地方：用正则找报文里第一个数字，会撞上
+      Server（Apache/2.2.3 里的数字）或 Retry-After 里的 30；把整条报文的长度当成对象字节数；只按小写 content-length 匹配，遇到 Content-Length 就找不到。
+    solution: "def object_bytes(response: str) -> int | None:\n    header_block = response.split(\"\\r\\n\\r\\n\", 1)[0]\n\
+      \    for line in header_block.split(\"\\r\\n\")[1:]:\n        name, sep, value = line.partition(\":\")\n        if sep\
+      \ and name.strip().lower() == \"content-length\":\n            return int(value.strip())\n    return None\n"
+  q4:
+    blanks:
+    - - '8'
+    - - '480'
+    - - '5'
+    - - 握手
+      - 三次握手
+      - tcp握手
+      - tcp 握手
+      - tcp三次握手
+      - 建立连接
+    explain: 页面要取 4 个对象（1 个基本对象 + 3 个被引用对象）。非持久连接下每个对象都要：先一轮 RTT 建立 TCP 连接（握手），再一轮 RTT 发请求收响应，所以每个对象 2 个 RTT，一共 4 × 2 = 8
+      个 RTT，即 8 × 60 = 480 msec。持久连接下只在最开头握手一次：1 轮握手 + 1 轮取基本对象 = 2 个 RTT，之后每个被引用对象各 1 个 RTT，共 2 + 3 = 5 个 RTT。省掉的就是每取一个新对象之前重新建立连接（TCP
+      握手）那一轮。
+    parts:
+    - concept: net.http.rtt
+      level: 3
+      misconception: nonpersistent_one_rtt_per_object
+    - concept: net.http.rtt
+      level: 3
+    - concept: net.http.persistent
+      level: 3
+      misconception: persistent_no_handshake_at_all
+    - concept: net.http.persistent
+      level: 3
+      misconception: saved_round_is_object_transfer
+  q5:
+    answer:
+    - A
+    - B
+    explain: A 对：缓存拿到请求先检查自己那份副本是否过期（fresh），没过期就直接用副本回答，省掉了去问原服务器的那一趟，时延变小、出口流量也少。B 对：副本可能过期时，缓存用条件 GET 找原服务器核对，请求里带 If-Modified-Since（值取上次的
+      Last-Modified）；对象没变，服务器回 304 Not Modified，不带正文，缓存就把自己那份发给请求方。C 错：ETag 标识的是这个资源那一版具体内容，内容改了一版 ETag 就会变（路径没变也一样），所以旧 ETag
+      不再命中。D 错：304 Not Modified 的关键正是「不带对象正文」，只有状态行和首部。
+    parts:
+    - concept: net.http.caching
+      level: 2
+    - concept: net.http.conditional_get
+      level: 3
+    - concept: net.http.etag
+      level: 2
+      misconception: etag_tracks_path
+    - concept: net.http.status_code
+      level: 2
+      misconception: not_modified_has_body
+  q6:
+    answer:
+    - A
+    - B
+    explain: A 对：cookie 的值由服务器（通常是后端程序）产生，通过响应里的 Set-Cookie 交给浏览器保存；之后浏览器对同一台服务器发请求时，会自动用 Cookie 首部把它带回去。B 对：「HTTP 是无状态的」指服务器默认不保存上一条请求是谁发的；要靠
+      cookie 这类机制把多次请求认成同一个用户（登录态就是这样做出来的）。C 错：值不是浏览器生成的。D 错：cookie 是跟着「哪台服务器／哪个域」走的，只会发给产生它的那台服务器，不会发给任何网站。
+    parts:
+    - concept: net.http.cookie
+      level: 2
+    - concept: net.http.stateless
+      level: 2
+    - concept: net.http.cookie
+      level: 1
+      misconception: cookie_created_by_browser
+    - concept: net.http.cookie
+      level: 2
+      misconception: cookie_sent_to_every_site
+  q7:
+    answer:
+    - A
+    - C
+    explain: A 对：主机和本地 DNS 服务器之间是「我托你办」的关系；本地 DNS 服务器替客户去问，走的是根 → TLD → 权威这一串（依次问「谁负责 .com」「谁负责 nanoteacher.com」），最后从权威服务器拿到
+      A 记录。B 错：TLD 服务器给的是 NS 记录，用来指出这个域的权威服务器是谁，A 记录（名字到 IP）存在权威服务器上。C 对：缓存让 TTL 有效期内的重复查询不用再走那一串，既降低名字解析时延，也减少了发往根/TLD/权威的查询流量。D
+      错：根和 TLD 服务器确实参与了——先被问到它们，才知道下一步该问谁。
+    parts:
+    - concept: net.dns.hierarchy
+      level: 2
+    - concept: net.dns.rr
+      level: 2
+      misconception: tld_gives_a_record
+    - concept: net.dns.caching
+      level: 3
+    - concept: net.dns.hierarchy
+      level: 2
+      misconception: root_tld_not_involved
+  q8:
+    rubric:
+    - 指出服务器端每 accept（接受）一条连接，就多出一个属于该服务进程的 socket，这条连接就挂在这个 socket 上（0.3）
+    - 指出进程退出时，操作系统会关掉该进程持有的所有 socket，连接两端随之被拆掉（对端收到 FIN/RST），所以是立刻断，不是慢慢超时（0.3）
+    - 指出刷新后浏览器重新发起：先做名字解析拿到服务器 IP（DNS 缓存可能命中，不一定再去问），再 connect() 建立一条新连接；服务器新进程 accept() 出一个新的 socket，所以又能用了（0.25）
+    - 判断 AI 的说法不对：断开的直接原因是进程退出导致 socket 被关闭，而不是 TCP 连接寿命到了、超时断开（0.15）
+    explain: 服务器不是「一个进程只有一条连接」：它先在 8000 端口上监听，每 accept 一条来自客户的连接，就多出一个属于这个进程的 socket，这条连接的状态（序号、缓冲区）都在这个 socket 上，由这个进程持有。你把进程
+      kill 掉，操作系统会关闭它持有的全部 socket，两端连接随之被拆掉（对端会收到 FIN 或 RST），所以正在答题的那条长连接立刻断。用户刷新页面等于重新开始一次访问：浏览器先做名字解析（可能命中缓存）拿到服务器 IP，再
+      connect() 发起新连接，新进程 accept() 出一个新的 socket，于是一切照常。所以 AI 那句「TCP 连接有寿命、超时自然断」是错的——这里是进程退出直接关掉了 socket，跟超时无关；而且旧连接上的会话状态（比如还没落到数据库里的答题进度）不会自动跟着新连接回来，要靠
+      cookie 或服务端持久化才能续上。
+    parts:
+    - concept: net.app.socket_accept
+      level: 4
+      misconception: restart_keeps_connections
+    - concept: net.app.socket_accept
+      level: 4
+      misconception: socket_survives_process
+    - concept: net.app.connect
+      level: 3
+    - concept: net.app.socket_accept
+      level: 4
+      misconception: drop_is_timeout

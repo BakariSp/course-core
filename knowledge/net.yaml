@@ -252,6 +252,10 @@ nodes:
     - id: net.http.message
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      fetch_object_uses_post:
+        desc: 以为取一个对象要用 POST 提交请求，把「请求方法」和「提交数据」混成一件事
+        by: 20261003-161405-net-02-http-q
   net.http.headers:
     title: HTTP header fields（首部字段）
     desc: 'HTTP 报文里一行行「字段名: 值」，用来给本次请求或响应传参数，例如 Host、Accept、Content-Length、Connection。'
@@ -260,6 +264,10 @@ nodes:
     - id: net.http.message
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      content_length_is_message_size:
+        desc: 以为 Content-Length 数的是整条响应报文（状态行+首部+正文）的字节数，而不是被返回对象的字节数
+        by: 20261003-161405-net-02-http-q
   net.http.status_code:
     title: HTTP status code（响应码）与响应短语
     desc: 服务器在响应报文里给出的一个数字，配套的响应短语说明这次请求的结果，例如 200 OK。
@@ -268,6 +276,10 @@ nodes:
     - id: net.http.message
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      not_modified_has_body:
+        desc: 以为服务器发现对象没变时会重新传一遍正文（回 200），或者以为 304 Not Modified 里装着对象的最新正文
+        by: 20261003-161405-net-02-http-q
   net.overview.rtt:
     title: RTT（round-trip time，往返时间）
     desc: 从发出一个小请求到收到它响应所经过的这一轮时间，讲义用它当计时单位数一次访问等了几轮。
@@ -295,6 +307,16 @@ nodes:
     - id: net.http.message
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      close_means_persistent:
+        desc: '把带 Connection: close 的响应也当成持久连接，以为还能用同一条连接发下一个请求'
+        by: 20261003-161405-net-02-http-q
+      persistent_no_handshake_at_all:
+        desc: 以为用了持久连接就完全不用握手，把第一个对象也算成 1 个 RTT
+        by: 20261003-161405-net-02-http-q
+      saved_round_is_object_transfer:
+        desc: 以为持久连接省掉的是对象正文的传输时间，而不是每取一个新对象前重新建立连接那一轮握手
+        by: 20261003-161405-net-02-http-q
   net.http.rtt:
     title: HTTP 请求-响应时延（数 RTT）
     desc: 用 RTT 数 HTTP 时延：建 TCP 连接 1 个 RTT，再 1 个 RTT 发请求收响应；持久连接上后续对象不再需要建连接的那一轮。
@@ -309,6 +331,10 @@ nodes:
     - id: net.overview.delay
       kind: helpful
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      nonpersistent_one_rtt_per_object:
+        desc: 算非持久连接时每个对象只算 1 个 RTT，漏掉了每个对象前都要先建一次 TCP 连接那一轮
+        by: 20261003-161405-net-02-http-q
   net.http.stateless:
     title: HTTP is stateless
     desc: 不使用 cookie 时，HTTP 服务器不记得此前与这个客户的交互，客户也不记得此前与服务器的交互。
@@ -328,6 +354,13 @@ nodes:
     - id: net.http.headers
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      cookie_created_by_browser:
+        desc: 以为 cookie 的值是浏览器生成后发给服务器的，服务器只是转手存一下
+        by: 20261003-161405-net-02-http-q
+      cookie_sent_to_every_site:
+        desc: 以为浏览器里存着的 cookie 会随发往任何网站的请求一起发送
+        by: 20261003-161405-net-02-http-q
   net.http.caching:
     title: Web caching（Web 缓存 / 代理缓存）
     desc: 网络中一台保存最近请求过的对象副本的服务器，收到对已有副本的请求时直接用自己的副本回复。
@@ -350,6 +383,10 @@ nodes:
     - id: net.http.headers
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      conditional_get_header_is_last_modified:
+        desc: 以为条件 GET 的请求首部就叫 Last-Modified（把响应里的首部名搬到请求里），而不是 If-Modified-Since
+        by: 20261003-161405-net-02-http-q
   net.http.etag:
     title: ETag
     desc: 响应里的一个字符串，唯一标识该资源的一个版本；资源内容改变时 ETag 随之改变。
@@ -358,6 +395,10 @@ nodes:
     - id: net.http.headers
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      etag_tracks_path:
+        desc: 以为 ETag 只跟资源的路径绑定，文件内容改了但路径没变，ETag 也不会变
+        by: 20261003-161405-net-02-http-q
   net.dns.dns:
     title: DNS (Domain Name System)
     desc: 分布式、层次化的数据库，也是应用层协议：把主机名翻译成 IP 地址，主机先把查询交给本地 DNS 服务器。
@@ -377,6 +418,10 @@ nodes:
     - id: net.dns.dns
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      root_tld_not_involved:
+        desc: 以为最终答案是权威服务器给的，所以根和 TLD 服务器不参与这次解析
+        by: 20261003-161405-net-02-http-q
   net.dns.rr:
     title: DNS resource record（A / NS / CNAME / MX）
     desc: DNS 数据库里的条目，每条给一个名字和它的值；类型决定它表示什么（A / NS / CNAME / MX）。
@@ -385,6 +430,10 @@ nodes:
     - id: net.dns.hierarchy
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      tld_gives_a_record:
+        desc: 以为 .com 这类 TLD 服务器上存着域名的 A 记录并直接给出 IP（其实它给的是指向权威服务器的 NS 记录）
+        by: 20261003-161405-net-02-http-q
   net.dns.caching:
     title: DNS caching
     desc: 把查到的记录在本地 DNS 服务器里保存一段时间，在有效期内的相同查询直接用缓存回答。
@@ -409,6 +458,16 @@ nodes:
     - id: net.app.socket
       kind: required
       by: 20260928-184838-net-02-http-a
+    misconceptions:
+      restart_keeps_connections:
+        desc: 以为已经建立的连接属于操作系统或网络、与服务进程无关，所以重启进程不会影响它
+        by: 20261003-161405-net-02-http-q
+      socket_survives_process:
+        desc: 以为进程结束之后它 accept 出来的 socket 还在，连接还能继续用
+        by: 20261003-161405-net-02-http-q
+      drop_is_timeout:
+        desc: 以为连接断开是 TCP 连接寿命到了超时造成的，跟进程退出无关
+        by: 20261003-161405-net-02-http-q
   net.transport.logical_communication:
     title: transport-layer services / logical communication（传输层服务 / 逻辑通信）
     desc: 传输层为运行在不同主机上的两个应用进程提供逻辑通信，数据真正由下面的网络层送过去
@@ -503,6 +562,10 @@ nodes:
     - id: net.app.transport_service
       kind: helpful
       by: 20260929-001754-net-03-tcp-r2
+    misconceptions:
+      udp_retransmits:
+        desc: 以为 UDP 也会重传丢失的 segment，只是重传得比 TCP 慢、不保证顺序
+        by: 20261003-161405-net-02-http-q
   net.transport.udp_segment:
     title: UDP segment structure（UDP segment 的首部）
     desc: UDP segment 的首部只有四个字段：源端口号、目的端口号、长度、Internet 校验和
@@ -531,6 +594,10 @@ nodes:
     - id: net.app.socket_accept
       kind: helpful
       by: 20260929-001754-net-03-tcp-r2
+    misconceptions:
+      tcp_guarantees_low_latency:
+        desc: 以为 TCP 既然保证可靠交付，就也保证低时延，把实时语音交给 TCP 就不会卡
+        by: 20261003-161405-net-02-http-q
   net.transport.tcp_byte_stream:
     title: TCP byte stream / message boundaries（TCP 字节流与消息边界）
     desc: TCP 把应用写入的数据看成连续字节流，不保留应用定义的消息边界

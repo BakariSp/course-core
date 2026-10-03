@@ -1,0 +1,161 @@
+schema_version: 1
+unit: net-02-http
+title: 第 2 章 应用层与 HTTP 单元题：读懂一次请求-响应、算清几轮 RTT、认准谁记得你
+source: net-02-http 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: net.app.transport_service
+  level: 2
+  prompt: 'nanoteacher 要加两个新功能：
+
+
+    - **实时语音陪练**：1 秒音频里丢一小段，用户顶多觉得有点杂音；但如果为了等丢掉的那一小段重发、把后面的声音卡住，用户马上就不想用了。
+
+    - **订阅记录同步**：每一条付费记录都不能丢，而且必须按发生的顺序到达；晚个几百毫秒没关系。
+
+
+    下面哪些说法是对的？（多选）'
+  options:
+  - 语音陪练适合用 UDP：UDP 只提供「尽力而为」的投递，不保证送达、不保证顺序，也不重传丢掉的 segment（报文段），所以不会为了等重发而拖住后面的音频。
+  - 订阅记录同步适合用 TCP：TCP 交给应用的是一条可靠的、按序的字节流，丢了会重传，重复和乱序会被整理好。
+  - UDP 也会重传丢掉的 segment，只是重传得比 TCP 慢，所以用 UDP 时应用自己不用管丢失。
+  - 两个功能都用 TCP 最省事：TCP 既然保证可靠，就也保证数据在 100 毫秒内送到，语音卡顿的问题会一起解决。
+  multi: true
+- id: q2
+  checker: fill
+  concept: net.http.message
+  level: 2
+  prompt: 'nanoteacher 的服务器回给浏览器的一条响应报文如下：
+
+
+    ```text
+
+    HTTP/1.1 200 OK
+
+    Date: Wed, 30 Sep 2026 10:15:03 GMT
+
+    Server: uvicorn
+
+    Last-Modified: Wed, 30 Sep 2026 10:15:00 GMT
+
+    Content-Length: 872
+
+    Connection: close
+
+    Content-Type: text/html
+
+
+    <!DOCTYPE html>...
+
+    ```
+
+
+    照这条报文和学过的首部填空，每个空只填一个词：
+
+
+    1. `Connection: close` 的意思是：服务器发完这条响应就把连接关掉。所以这是一条 ____ 连接。
+
+    2. 浏览器接着要取这台服务器上的另一个对象，它发出去的请求行里用的请求方法名是 ____（三个大写字母）。
+
+    3. 浏览器手里已经留着这个对象的一份副本，想让服务器在对象没变时少传一次正文，下一次请求应该带上 ____ 这个首部。'
+- id: q3
+  checker: code
+  concept: net.http.headers
+  level: 3
+  prompt: '一条响应报文被读进内存以后就是一个普通的字符串。请实现 `code/ex1.py` 里的 `object_bytes(response)`：
+
+
+    - 传入的 `response` 是一条完整的 HTTP 响应报文文本；
+
+    - 返回 `Content-Length` 首部给出的那个整数（也就是被返回对象的字节数）；
+
+    - 报文里没有 `Content-Length` 首部时返回 `None`。
+
+
+    报文的具体格式（首部行之间怎么分隔、字段名大小写、值前后的空格）写在函数的 docstring 里。跑测试看结果，测试名说的是它在测哪种情况。'
+  file: code/ex1.py
+- id: q4
+  checker: fill
+  concept: net.http.rtt
+  level: 3
+  prompt: 'nanoteacher 的首页由 1 个基本 HTML 对象和 3 个被它引用的对象（图片、脚本）组成，3 个被引用对象都在同一台服务器上。你的电脑到这台服务器一个来回的 RTT = 60 msec。
+
+
+    假设：不计对象正文本身的传输时间，不计 DNS 解析的时间，取对象时一个一个来、不并行。
+
+
+    按 **非持久连接** 取：一共需要 ____ 个 RTT，也就是 ____ msec。
+
+    按 **持久连接** 取（同样不并行、一个一个来）：一共需要 ____ 个 RTT。
+
+    改用持久连接后，省掉的是「每取一个新对象之前」的那一轮什么？____（写出这一步在 TCP 里的名字）'
+- id: q5
+  checker: choice
+  concept: net.http.caching
+  level: 3
+  prompt: 'nanoteacher 的机构网里放了一台 Web 缓存（代理缓存），网里所有机器的请求都配置成先发给它。今天这台缓存里正好有 `logo.png` 的一份副本，而且它还记得上次原服务器给它的 `Last-Modified`
+    和 `ETag`。
+
+
+    下面哪些说法是对的？（多选）'
+  options:
+  - 缓存收到对 logo.png 的请求时，先看自己那份副本是不是已经过期（按上次响应里的过期时间判断）：没过期就直接把副本回给请求方，既不用去问原服务器，请求方等的时间短，机构网出口的流量也少。
+  - 如果发现副本可能过期了，缓存可以带 `If-Modified-Since`（值取上次拿到的 `Last-Modified`）向原服务器发一条条件 GET；服务器上这个对象没变就回 `304 Not Modified`，这条响应不带对象正文，缓存就把自己那份副本发给请求方。
+  - 用 `ETag` 的时候，只要这个资源在服务器上的路径没变，它的 ETag 就不会变，所以文件内容改了也照样能靠旧 ETag 命中。
+  - '`304 Not Modified` 也是一条装着对象最新正文的完整响应，只是响应码不一样而已。'
+  multi: true
+- id: q6
+  checker: choice
+  concept: net.http.cookie
+  level: 1
+  prompt: '小明用自己的浏览器登录了 nanoteacher，登录成功的响应里多了一行：
+
+
+    ```text
+
+    Set-Cookie: session=abc123; Max-Age=3600
+
+    ```
+
+
+    （说明：`Set-Cookie` 是服务器用来让浏览器保存一段信息的首部；之后浏览器请求同一台服务器时，会自动通过 `Cookie` 首部把它带回去。）
+
+
+    下面哪些说法是对的？（多选）'
+  options:
+  - 这段 `session=abc123` 的值是**服务器**产生、随响应发给浏览器的；之后浏览器对 nanoteacher 这台服务器发请求时，会把它放进 `Cookie` 首部带上。
+  - HTTP 本身是无状态的：如果不用 cookie，服务器单看一条新请求认不出这是刚才那个人发的；cookie 让服务器能把多次请求对上同一个用户。
+  - 这个值是浏览器自己生成的：浏览器把它发给服务器，服务器只是存下来，下次再原样还给浏览器。
+  - cookie 存在浏览器里，所以浏览器发往**任何**网站的请求都会带上它。
+  multi: true
+- id: q7
+  checker: choice
+  concept: net.dns.hierarchy
+  level: 3
+  prompt: '你的笔记本第一次要访问 `www.nanoteacher.com`，它自己的缓存里没有这个记录，于是去问系统里配置的那台 **本地 DNS 服务器**（local DNS server，通常就是运营商或公司那台负责递归解析的服务器）。
+
+
+    下面哪些说法是对的？（多选）'
+  options:
+  - 本地 DNS 服务器手上没有缓存时，它会替笔记本去问：先问根服务器，再问 `.com` 的 TLD 服务器，最后问 `nanoteacher.com` 的权威 DNS 服务器，拿到最终的 A 记录后再把答案回给笔记本。
+  - '`.com` 的 TLD 服务器上存着域名和 IP 的对应关系，所以 `www.nanoteacher.com` 的 IP 是 TLD 服务器直接给出的。'
+  - 本地 DNS 服务器拿到答案后会缓存一段时间（TTL 有效期内）。这段时间里别人再问同一个名字，它直接用自己的缓存回答，既不用再问根、TLD、权威服务器，用户等的时间也短了。
+  - 既然最终给出权威答案的是 `nanoteacher.com` 自己的权威 DNS 服务器，那么根服务器和 `.com` 的 TLD 服务器其实不参与这次解析。
+  multi: true
+- id: q8
+  checker: short
+  concept: net.app.socket_accept
+  level: 4
+  kind: project
+  prompt: 'nanoteacher 的后端是一个跑在 Linux 服务器上、监听 8000 端口的服务进程（FastAPI + uvicorn）。今天你发新版本：把旧的进程结束掉，再启动新进程。部署完马上有用户说：「我正在答题，页面突然报网络错误；不过刷新一下就好了。」
+
+
+    请依次回答：
+
+
+    1. 为什么结束旧进程会让这些正在使用的连接断掉？（要说清服务器端「一条连接」和「进程」的关系）
+
+    2. 用户刷新页面以后为什么又能继续用了？这次新建连接时，客户端和服务器各自做了什么动作？
+
+    3. 你的 AI 助手在复盘里写：「连接会断是因为 TCP 连接有寿命，超过一定时间本来就会断，跟重启没关系。」这句话对吗？为什么？'
