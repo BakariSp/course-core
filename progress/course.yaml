@@ -66,18 +66,28 @@ path:
   - title: 程序是怎么跑起来的：runtime、函数、对象、模块
     fills: [S3]
     units: [prog-01-runtime, prog-02-functions, prog-03-objects, prog-04-modules]
-  - title: 从请求到数据：HTTP 与 SQL
-    fills: [S2, S6]
-    units: [net-01-overview, net-02-http, db-01-sqlbolt]
+  # 2026-10-03（F-120）：按 nanoteacher finish_turn 重构的里程碑插队——M2 要状态机和全 Fake，M3 要处理取消。
+  # asyncio 先只学取消那部分（task、CancelledError）。
+  - title: 为 finish_turn 补的课：状态机、分层、取消
+    fills: [S3, X3]
+    units: [se-02-spec, design-02-layers, lang-01-asyncio]
+  # 2026-10-03（F-119）：数据结构和 Big-O 路线上缺；relational model 放在写 SQL 之前。
+  - title: 数据怎么组织：数据结构、数据建模与 SQL
+    fills: [S3, S6]
+    units: [prog-05-data, se-01-data, db-01-sqlbolt]
+  - title: 网络：HTTP
+    fills: [S2]
+    units: [net-01-overview, net-02-http]
   - title: 鉴权：访问控制与身份认证
     fills: [X1]
     units: [sec-01-access, sec-02-auth]
-  - title: 开发与架构设计：需求、数据、规格、模块、改造旧代码
+  # se-03-legacy 已经在 finish_turn 实战里做过，打算用实战当证据验证，不从头学（待 D-051）。
+  - title: 开发与架构设计：需求、模块、改造旧代码
     fills: [S6, X3, S3]
-    units: [se-00-req, se-01-data, se-02-spec, design-01-ousterhout, design-02-layers, se-03-legacy]
-  - title: 后端运行：进程、线程、异步
+    units: [se-00-req, design-01-ousterhout, se-03-legacy]
+  - title: 后端运行：进程、线程
     fills: [S3]
-    units: [os-01-process, os-02-thread, os-03-sync, lang-01-asyncio]
+    units: [os-01-process, os-02-thread, os-03-sync]
   - title: 长连接与推流：TCP 与 SSE
     fills: [S2]
     units: [net-03-tcp, net-04-sse]
@@ -114,10 +124,11 @@ subjects:
     priority: P0
     stage: verify
     goal: 知道一个 Python 程序由什么组成、怎么跑起来：源代码 → 解释器 → runtime 里的名字、对象和调用栈；为什么要有类和对象；模块怎么拼成一个程序
-    scope: Composing Programs 1.1–1.3、2.5–2.6；Python 官方教程的解释器、模块两章（D-062 修订 1）
+    scope: Composing Programs 1.1–1.3、2.5–2.6、2.8；Python 官方教程的解释器、模块、数据结构三章（D-062 修订 1；数据结构和 Big-O 见 F-119）
     sources:
       - {id: composing, title: Composing Programs（UC Berkeley CS 61A 配套教材，Python 版 SICP）, url: "https://www.composingprograms.com/", kind: book}
       - {id: pytutorial, title: Python 官方教程, url: "https://docs.python.org/3/tutorial/", kind: page}
+      - {id: pywiki-complexity, title: Python Wiki：TimeComplexity（CPython 内置类型各操作的复杂度）, url: "https://wiki.python.org/moin/TimeComplexity", kind: page}
       - {id: pyref, title: Python 语言参考, url: "https://docs.python.org/3/reference/", kind: page}
     project_links:
       - {where: python study.py serve 启动后，build(Config(...)) 在内存里造出一组对象，请求进来时调用它们的方法, concept: runtime、对象、构造}
@@ -151,6 +162,17 @@ subjects:
           - 讲清：一个 .py 文件是一个模块，包是带 __init__.py 的目录；import 时解释器做了什么（找文件、执行一遍、把模块对象绑到名字上，只执行一次）；if __name__ == "__main__" 是什么；入口文件
           - 和后面接上：tests/test_architecture.py 为什么用 import 关系来检查依赖方向（design-02-layers 会用到）
           - 练习：从 study.py 出发，画出它 import 了哪些 studykit 模块、这些模块又 import 了谁
+      - id: prog-05-data
+        title: 数据结构与 Big-O：list、dict、set 背后是什么
+        sources:
+          - {ref: pytutorial, url: "https://docs.python.org/3/tutorial/datastructures.html"}
+          - {ref: composing, url: "https://www.composingprograms.com/pages/28-efficiency.html"}
+          - {ref: pywiki-complexity, url: "https://wiki.python.org/moin/TimeComplexity"}
+        requests:
+          - 讲清：list / dict / set / tuple 各自是什么、什么时候用；time complexity（Big-O）是什么，常见操作（按下标取、in、append、插到开头、按 key 查）各是多少
+          - 讲清概念，不要求手写：hash table 为什么让 dict 和 set 查找是 O(1)；tree（尤其 B+tree）为什么适合排序和范围查找——后面数据库的 index 会用到
+          - 和项目接上：怎么一眼看出 AI 写了 O(n²)（循环里 in 一个 list、循环里查数据库）
+          - 练习：给几段代码判断复杂度，再把一个 O(n²) 的去重改成 O(n)
 
   - id: tools
     title: 开发工具
