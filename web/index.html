@@ -477,7 +477,13 @@ function md(text, blankFactory) {
   const isUl = l => /^\s*[-*]\s+/.test(l), isOl = l => /^\s*\d+[.)]\s+/.test(l);
   const isRow = l => /^\s*\|.*\|\s*$/.test(l), isHead = l => /^#{1,4}\s+/.test(l);
   parts.forEach((part, pi) => {
-    if (pi % 2 === 1) { html += `<pre><code>${esc(part.replace(/\n$/, ""))}</code></pre>`; return; }
+    if (pi % 2 === 1) {
+      // 代码块里的 ____ 也是空（"预测这行打印什么"这类题要写在代码旁边）；编号和段落里的空连续
+      let code = esc(part.replace(/\n$/, ""));
+      if (blankFactory) code = code.replace(/____/g, () => `<span data-blank="${blank++}"></span>`);
+      html += `<pre><code>${code}</code></pre>`;
+      return;
+    }
     const lines = part.split("\n");
     let out = "", i = 0;
     while (i < lines.length) {
