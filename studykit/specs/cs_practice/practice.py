@@ -143,6 +143,11 @@ class BashPractice:
     def lab_dir(self, unit: str) -> Path:
         return self.lab_root / unit
 
+    def verify_dir(self, name: str) -> Path:
+        # WHY: 检验要和学习者在同样的环境里跑。放在本仓库里（data/runs/…）时，练习场里的 pytest 会读到本仓库的
+        # pytest.ini（pythonpath = .），练习场里同名的包被导入成本仓库的那个（2026-09-30 design-02-layers）
+        return self.lab_root / ".verify" / name
+
     def state_dir(self, unit: str) -> Path:
         return self.state_root / unit
 

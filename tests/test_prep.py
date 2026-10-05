@@ -361,22 +361,20 @@ def test_a_section_run_gets_only_the_outline_and_the_pages_it_should_read(app, r
     assert app.harness.limits(app.harness.dir("tutor-prep", s2.id)).grounded         # 大纲时打开过的页面仍然算出处
 
 
-def test_each_lab_verify_gets_its_own_directory(app, runtime, pages):
-    """两次检验同时跑（比如面板和命令行各开了一次）时，不能共用、互删同一个练习场目录。"""
-    class Recorder:
-        def __init__(self):
-            self.dirs = []
-
-        def verify(self, plan, workdir):
-            self.dirs.append(workdir)
-            return {"ok": True, "findings": [], "sections": []}
+def test_each_lab_verify_gets_its_own_directory_next_to_the_learners_labs(app, root, runtime, pages, tmp_path, monkeypatch):
+    """两次检验同时跑（比如面板和命令行各开了一次）时，不能共用、互删同一个练习场目录。
+    检验目录也不能在本仓库里：练习场里跑 pytest 会读到本仓库的 pytest.ini（pythonpath = .），
+    同名的包（练习场里的 studykit）就导入成本仓库的那个（2026-09-30 design-02-layers 被误判成"修不动"）。"""
+    dirs = []
+    practice = app.harness.specs[0].practice
+    monkeypatch.setattr(practice, "verify", lambda plan, workdir: dirs.append(workdir) or {"ok": True, "findings": [], "sections": []})
     runtime.scripts = [generate(good_plan())]
     run = app.harness.run("tutor-prep", UNIT)
-    rec = Recorder()
-    app.harness.specs = [dataclasses.replace(app.harness.specs[0], practice=rec)]
     app.harness.verify_lab(run)
     app.harness.verify_lab(run)
-    assert len(set(rec.dirs)) == 2 and all(d.parent.name == "raw" for d in rec.dirs)
+    assert len(set(dirs)) == 2
+    assert all(d.is_relative_to(tmp_path / "labs") and not d.is_relative_to(root) for d in dirs)
+    assert all(run.id in d.name for d in dirs)                                     # 看得出是哪次运行的
 
 
 def test_sections_are_written_at_the_same_time_and_assembled_in_order(app, runtime, pages):

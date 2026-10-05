@@ -808,9 +808,11 @@ class Harness:
             raise DomainError("没有能验证练习场的学科 spec")
         ws = self.dir(run.agent, run.id)
         # WHY: 每次检验一个新目录。同一次运行被检验两次（面板和命令行各开了一次）时，共用目录会互相删掉对方跑到一半的练习场，
-        # 把好的课程判成"按参考做法做完仍然没通过"（2026-09-26 tools-03-debug 第 2 轮就是这样被误判的）
-        workdir = ws / "raw" / f"lab-verify-{self.ids.new()}"
-        result = practice.verify(json.loads((ws / "output.json").read_text(encoding="utf-8")), workdir)
+        # 把好的课程判成"按参考做法做完仍然没通过"（2026-09-26 tools-03-debug 第 2 轮就是这样被误判的）。
+        # 目录不在本仓库里，见 BashPractice.verify_dir
+        workdir = practice.verify_dir(f"{run.id}-{self.ids.new()}")
+        result = {**practice.verify(json.loads((ws / "output.json").read_text(encoding="utf-8")), workdir),
+                  "workdir": str(workdir)}
         self._grade(run, "practice_verify", _src(type(practice).verify), "system", score=1.0 if result["ok"] else 0.0,
                     verdict="pass" if result["ok"] else "fail", detail=result)
         return result

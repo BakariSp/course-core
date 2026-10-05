@@ -94,6 +94,8 @@ class PracticeEnv(Protocol):
     def write(self, unit: str, rel: str, content: str) -> None:
         """只能写练习场里的文本文件；路径出了练习场、内容太长就报错。"""
     def check(self, unit: str, checks: list[dict]) -> list[tuple[bool, str, dict]]: ...
+    def verify_dir(self, name: str) -> Path:
+        """检验用的一个新练习场目录：和学习者的练习场放在一起，不在本仓库里。"""
     def verify(self, plan: dict, workdir: Path) -> dict:
         """把一份计划的练习从头走一遍（发布前的闸门，D-014）。"""
     def stop_all(self) -> None: ...
