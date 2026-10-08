@@ -2,7 +2,7 @@
 
     生成        quiz-maker 出一整套（submit_quiz，提交时就做静态检查）
     检验器链    便宜的先跑，前面阻断就不跑后面的：
-                  1. check    静态：结构、每种题的必填、答案不漏进题面、分布（6–8 道、≥3 种题型、≥1 道 4 级）、命令安全的固定规则
+                  1. check    静态：结构、每种题的必填、答案不漏进题面、分布（6–8 道、≥1 道 4 级、每条 outcome 至少一道，D-073）、命令安全的固定规则
                   2. safety   评审模型读一遍要执行的东西（代码题的测试和参考实现、终端题的 setup 和参考做法）
                   3. run      实跑：代码题"初始代码红、参考实现绿"，终端题"不做不过、在受限终端里按参考做法做完就过"
                   4. quality  评审模型按 rubric 的质量结论（和 2 是同一次调用；3 先阻断时也一起交给修复）
@@ -162,13 +162,14 @@ class QuizMaker:
     # ---------- 工具 ----------
 
     @staticmethod
-    def _known(inp: dict) -> tuple[set[str], dict[str, set[str]]]:
-        """输入里的知识点 id，和它们下面已有的误解 id。"""
-        return set(inp["nodes"]), {nid: set(ms) for nid, ms in (inp.get("misconceptions") or {}).items()}
+    def _known(inp: dict) -> tuple[set[str], dict[str, set[str]], int]:
+        """输入里的知识点 id、它们下面已有的误解 id、outcome 的条数（D-073）。"""
+        return (set(inp["nodes"]), {nid: set(ms) for nid, ms in (inp.get("misconceptions") or {}).items()},
+                len(inp.get("outcomes") or []))
 
-    def static(self, quiz: dict, known: tuple[set[str], dict[str, set[str]]]) -> list[Finding]:
-        node_ids, misconceptions = known
-        out = quiz_findings(quiz, node_ids, set(self.checkers), misconceptions=misconceptions)
+    def static(self, quiz: dict, known: tuple[set[str], dict[str, set[str]], int]) -> list[Finding]:
+        node_ids, misconceptions, outcomes = known
+        out = quiz_findings(quiz, node_ids, set(self.checkers), misconceptions=misconceptions, outcomes=outcomes)
         for i, q in enumerate(quiz.get("questions") or [] if isinstance(quiz, dict) else []):
             k = q.get("key") or {}
             if q.get("checker") == "terminal":

@@ -1,0 +1,173 @@
+# 评审回放用例（D-073）：已经发给学习者的真实题目，标好评审应该怎么判。
+# 改 reviewer.md 或 rubric.md 之后，用 `python scripts/replay_quiz_review.py` 把它们交给评审模型：
+# expect 写了 severity 的，评审要在这道题上报出同样等级、同样 rubric 的发现；写 no_block 的，评审不能报 block。
+# 题目原样从 lessons/ 复制过来（代码题省略参考实现），不要为了让评审通过去改题目。
+schema_version: 1
+cases:
+- unit: se-00-req
+  from: lessons/se/00-req q2
+  expect:
+    severity: block
+    rubric: construct
+  why: 两个空都要打出英文术语（narrow down / baseline），懂收窄问题、但记不住英文词的人会被判错
+  question:
+    id: q2
+    checker: fill
+    concept: se.shape.narrow-the-problem
+    level: 2
+    prompt: '同事在群里发来一句 raw idea（原始想法）：「nanoteacher 得能自动把学生的错题整理成周报。」动手之前，按这一节的说法，你要先补两个动作：
+
+
+      （1）问清「这个周报是给谁的？TA 在什么场景下要少做哪件事？」——在 shaping 里，这个「把一句笼统想法变成一句具体问题」的动作叫 ____（填课程里用的英文术语，写完整的三词说法或者只写其中的核心动词短语都可以）。
+
+
+      （2）问「现在没有这个功能的时候，TA 是怎么做的？」——这个「现在是怎么做的」在 shaping 里叫 ____（填英文术语，一个词）。'
+    key:
+      blanks:
+      - - narrow down the problem
+        - narrow down
+        - narrowing down the problem
+        - narrow the problem
+        - narrow the problem down
+        - 收窄
+        - 把问题收窄
+      - - baseline
+      explain: '（1）narrow down the problem（把问题收窄；也常简称 narrow down）：raw idea 只是一句话，要把它逼成一句具体的问题——谁、在什么场景、要少做哪件事。课程里给出的完整说法是三个词
+        narrow down the problem，只写核心的 narrow down 也算答对。
+
+        （2）baseline（现在是怎么做的）：没有这个功能时，用户此刻在做的事。有了 baseline 才能说清这个功能到底帮 TA 省掉了什么；它描述的是现在，不是「我们以后打算怎么做」。'
+      parts:
+      - concept: se.shape.narrow-the-problem
+        misconception: jump_to_solution_form
+      - concept: se.shape.baseline
+        misconception: baseline_as_future_solution
+- unit: se-00-req
+  from: lessons/se/00-req q3
+  expect:
+    severity: block
+    rubric: construct
+  why: 两个空都要打出英文术语（appetite / scope）
+  question:
+    id: q3
+    checker: fill
+    concept: se.shape.appetite
+    level: 2
+    prompt: '你为「错题周报」定下这样一条边界：**最多给这个功能两周时间、两个人**，两周后不管做到哪儿，都要能拿出来看。
+
+
+      （1）这条「愿意为它花多少时间」的边界，在 shaping 里叫 ____（填英文术语，一个词）。
+
+
+      （2）时间到点了就必须能拿出来看，为此让步的不能是时间，而是「这次要做的东西」；这个「这次要做的东西」在英文里叫 ____（填一个词）。'
+    key:
+      blanks:
+      - - appetite
+      - - scope
+      parts:
+      - concept: se.shape.appetite
+        misconception: appetite_as_estimate
+      - concept: se.shape.fixed-time-variable-scope
+        misconception: cut_time_not_scope
+      explain: '（1）appetite。它和 estimate 方向相反：estimate 从设计出发、以数字结束（先想清楚怎么做，再估要多久）；appetite 从数字出发、以设计结束（先定愿意花多少时间，再让设计去适应这个时间）。
+
+        （2）scope。时间固定、范围可变：到点了就必须能拿出来看，被砍的是这次要做的东西（scope），不是把时间往后拖。'
+- unit: se-00-req
+  from: lessons/se/00-req q7
+  expect:
+    severity: block
+    rubric: construct
+  why: 需求单元的目标不是写代码，写 missing_sections() 考的是 Python
+  question:
+    id: q7
+    checker: code
+    concept: se.req.convergence
+    level: 3
+    prompt: '你要给自己做一个小工具：拿到一条需求，列出它还缺哪几条判据。请实现下面这个函数，让测试全绿。
+
+
+      六条判据的顺序固定为：起始状态、动作、预期变化、反例、没处理的洞、界外用例。一条判据「写了」的标准是：这个键存在、值不是 None、并且去掉首尾空白后不是空字符串。'
+    file: code/ex1.py
+    key:
+      explain: '把六条判据按固定顺序走一遍：键不在、值是 None、或去掉空白后为空，就算缺。返回值固定按六条判据的顺序，不看传进来的 dict 顺序。
+
+
+        这条题对应你要做的事：拿「起始状态 / 动作 / 预期变化 / 反例 / 没处理的洞 / 界外用例」六条逐条对一条需求，说得出缺哪一条——缺一条，这条需求就还没收敛。'
+- unit: net-01-overview
+  from: lessons/net/01-overview q8
+  expect:
+    severity: block
+    rubric: construct
+  why: 网络概述单元的目标不是写代码，写 bottleneck() 考的是 Python
+  question:
+    id: q8
+    checker: code
+    concept: net.overview.throughput
+    level: 3
+    prompt: 请实现 `code/ex1.py` 里的 `bottleneck(links)` 函数：给出一条流的各条链路（按从源到目的的顺序排好），返回这条流的瓶颈链路。测试会检查：典型的三条链路、单条链路、并列最小、以及最慢链路出现在列表末尾这些情况。
+    file: code/ex1.py
+    key:
+      explain: 一条流要依次经过所有链路，端到端吞吐量由速率最小的那条（瓶颈链路）决定。所以正确做法是从列表第一个元素开始，一路比较把「当前最小」记下来：遇到速率更小的链路就更新，遍历结束后返回的就是瓶颈链路名和它的速率。注意比较要用
+        `<` 而不是 `>`，并且从第一个元素开始记，这样并列最小的时候留下的自然是列表中先出现的那一条。
+- unit: se-02-spec
+  from: lessons/se/02-spec q3
+  expect: no_block
+  why: 正例：AI 给的测试违反 requires，判断它说明不了什么——真实的验证时刻
+  question:
+    id: q3
+    checker: choice
+    concept: se.spec.testing-spec
+    level: 2
+    prompt: "AI 给 nanoteacher 写完上面那条 `pick_record` 之后说「我测过了」，并贴出这个测试：\n\n```python\ndef test_pick_record():\n    assert pick_record([])\
+      \ is None\n```\n\n它测的还是这条 spec：\n\n```python\ndef pick_record(history):\n    \"\"\"\n    requires: history 里至少有一条记录，每条记录都有\
+      \ 'page' 键\n    effects:  返回 history 里 'page' 最大的那条记录；\n              'page' 并列最大时返回其中任意一条；\n              不修改 history\n\
+      \    \"\"\"\n```\n\n这个测试的问题是什么？"
+    options:
+    - 断言写法不对：应该写 `== None`，`is None` 不够严格。
+    - 它传进去的 `history` 是空 list，违反了 requires；这次调用不在 spec 的覆盖范围内，返回 `None` 说明不了实现对不对。
+    - 一个用例太少，多写几个用例就能证明实现对。
+    - 应该用 `pytest.raises` 断言它抛异常。
+    key:
+      answer: B
+      parts:
+      - concept: se.spec.testing-spec
+        misconception: blame_assert_style
+      - concept: se.spec.testing-spec
+      - concept: se.spec.testing-spec
+        misconception: more_cases_fix_invalid_case
+      - concept: se.spec.testing-spec
+        misconception: precondition_violated_must_throw
+      explain: '这个用例传进去的是空 list，而 spec 的 requires 写着「history 里至少有一条记录」。precondition 不成立时，spec 对这次调用没有任何承诺：返回 None、抛异常、返回别的，都在
+        spec 之外。所以 `assert pick_record([]) is None` 断言的不是 spec 里的任何义务，结果绿了不能说明实现对，红了也不能说明实现错。要测这条 spec，得用满足 requires 的输入（比如
+        `[{"page": 1}, {"page": 2}]`），再断言 effects 里承诺的东西。'
+- unit: se-02-spec
+  from: lessons/se/02-spec q4
+  expect: no_block
+  why: 正例：fill 用来预测 print 的输出，不是填术语
+  question:
+    id: q4
+    checker: fill
+    concept: se.adt.rep-exposure
+    level: 2
+    prompt: "下面这段代码按顺序执行。按 1–3 的顺序填每一行 `print` 打印出来的内容（照着 Python 打印的样子写，例如 `[]`）：\n\n```python\nclass History:\n    def __init__(self,\
+      \ pages):\n        self._pages = pages\n\n    def pages(self):\n        return list(self._pages)\n\nsrc = [10, 20]\n\
+      h = History(src)\nsrc.append(30)\nprint(h.pages())        # 1 结果是 ____\n\ngot = h.pages()\ngot.append(40)\nprint(h.pages())\
+      \        # 2 结果是 ____\n\nsrc.clear()\nprint(h.pages())        # 3 结果是 ____\n```"
+    key:
+      blanks:
+      - - '[10, 20, 30]'
+        - '[10,20,30]'
+      - - '[10, 20, 30]'
+        - '[10,20,30]'
+      - - '[]'
+      parts:
+      - concept: se.adt.rep-exposure
+        misconception: construction_alias
+      - concept: se.adt.defensive-copy
+        misconception: observer_returns_internal
+      - concept: se.adt.rep-exposure
+        misconception: construction_alias
+      explain: '1. `__init__` 里 `self._pages = pages` 只是给调用方那个 list 起了第二个名字，`src.append(30)` 之后 `h.pages()` 是 `[10, 20, 30]`——这就是表示泄漏：外面动得到里面存的东西。
+
+        2. `pages()` 里写的是 `list(self._pages)`，返回的是一个新 list；往这个新 list 上 append(40) 动不到对象里的那个 list，所以还是 `[10, 20, 30]`。观察者返回拷贝是对的，但只修这一处不够。
+
+        3. `src.clear()` 把两边共享的那个 list 清空了，对象里存的也跟着空了，所以打印 `[]`。修法是在 `__init__` 里也做防御性拷贝：`self._pages = list(pages)`。'

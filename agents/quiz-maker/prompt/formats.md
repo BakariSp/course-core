@@ -13,6 +13,7 @@
   **没有**管道、`cd`、编辑器和其他程序；`git config`、`push/pull/fetch/clone`、`bisect run`、`rebase --exec` 被屏蔽。环境会在这个终端里按参考做法真的敲一遍。
 - `short`：`key.rubric` 是批改要点，每条末尾写这一条的分值，如「指出 cd 失败后脚本没有停（0.5）」，加起来是 1；不写分值的是加分项。
 - 每道题的 `key.explain`：交卷后显示的解析 / 标准答案。
+- 每道题的 `key.outcome`（数字：证明的是简报里第几条 outcome）和 `key.evidence`（一句话："答对说明学习者能……；不会的人会……"）。只在服务器端读，不会发给学习者。
 
 # 得分点：每个得分点考哪个知识点（`key.parts`）
 

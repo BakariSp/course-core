@@ -2,7 +2,7 @@
 # 这个文件夹就是 agent 的全部定义。改 agent = 改这里的文件。
 schema_version: 1
 name: quiz-maker
-description: 学习者学完一个单元后，出一套 6–8 道的单元题：新概念逐级出，薄弱点出变体，至少 3 种题型、至少 1 道 4 级题。
+description: 学习者学完一个单元后，出一套 6–8 道的单元题：每道题先定证据（对应哪条 outcome）再选题型，只测这个单元的概念，薄弱点出变体，至少 1 道 4 级题（D-073）。
 
 model:
   provider: deepseek
@@ -11,6 +11,7 @@ model:
 
 prompt:                       # system prompt 的部件，按顺序原样拼接（D-033）
   - {part: role, file: prompt/role.md}
+  - {part: principles, file: prompt/principles.md}   # D-073：先定证据再选题型、只测目标概念
   - {part: rules, file: prompt/rules.md}
   - {part: formats, file: prompt/formats.md}
 task: task.md                 # 单元信息 + 学习者在这个单元的表现（每一步共用）
