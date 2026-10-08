@@ -2172,3 +2172,27 @@ cs-study        路线   我   助手
   - 和 D-026 的顺序：先给定义（D-026），再讲设计原因（本条），最后讲用法。
   - **不改评测**：评审模型的 rubric 没加"有没有讲设计原因"。要加，按 D-022 另外提议、学习者拍板。
 - **怎么验证**：下一个新备课的单元，抽查讲解里每个新机制，在用法前面有没有"解决什么问题 / 别的做法 / 代价"；学习者读课件时，"看不懂为什么要这样写"的提问变少。
+
+## D-073 出题先定证据再选题型：答对只能靠这个单元的概念，不靠英文拼写、不靠无关的代码 · 开发 · 2026-10-08
+
+> 学习者 2026-10-08 拍板："术语不考拼写，排第一，6–8 道保留，开始改"。这条改了评测标准（评审的 rubric），按 D-022 由学习者拍板。
+
+- **问题**（F-128，同根：F-063、F-118、F-122）：单元题在测和单元无关的能力，学习者很多题干脆没做。
+  - se-00-req 的 q2、q3、q6 要学习者**打出英文术语**（narrow down、baseline、appetite、scope、Exercise、Setup）。懂概念但记不住英文词的人会被判错；key 给 narrow down 列了 7 种写法，是在给措辞打补丁。
+  - q7 要学习者写 `missing_sections()`，考的是 Python，不是"需求有没有收敛"。
+  - 根源在规则：题型表里有"记得关键术语 → `fill`"，再加上"术语用英文"（F-115），合起来就是考拼写；静态检查硬性要求"≥3 种题型"（`studykit/domain/quiz.py`），15 套单元题里 12 套**正好 1 道**代码题（连 net-01 也写了 `bottleneck()`）；评审 5 条标准里没有一条问"答错是不是因为不会这个概念"。
+- **原则**（测评领域的经典框架：Evidence-Centered Design、Backward Design、Messick 的 construct validity、Haladyna 的选择题规则、Bloom 修订版、编程教育的 tracing / PRIMM；写成 `agents/quiz-maker/prompt/principles.md`）：
+  1. 先定证据再选题型：每道题先写"对应哪条 outcome、会的人会怎么答、不会的人会怎么错"。
+  2. 只测目标概念：自检"一个懂这个概念、但不会 X 的人会不会答错"，X = 英文拼写 / 编程 / 读长文。
+  3. 情境是学习者的真实任务：验证 AI 给的 spec、代码、测试、"我测过了"。
+  4. 干扰项各对应一个误解（已有的 `key.parts.misconception`，保留）。
+  5. 等级是思维过程不是题型；检查点已证明的低等级不必再出。
+  6. 先读后写：以读和预测为主；只有 outcome 本身是"写出代码"才出 `code`。
+- **决定**：
+  1. 新增 `agents/quiz-maker/prompt/principles.md`，接进 `agent.yaml`；`CLAUDE.md`「出题」节引用同一份。
+  2. `rules.md` 题型表改写：`fill` 只用于预测值、输出、状态；**术语不考拼写**，术语在题干里中英对照给出，考怎么用；`code` 只在 outcome 是写代码时用；1 级题不强制。
+  3. 每道题的 `key` 多写 `outcome`（对应简报里第几条 outcome）和 `evidence`（答对说明能做到什么、不会的人怎么错），只进 key.yaml。
+  4. 静态检查：删掉"≥3 种题型"；加"每道题写 `key.outcome` / `key.evidence`"、"每条 outcome 至少一道（题数够时）"。保留 6–8 道、≥1 道 4 级。
+  5. 评审：rubric 加 `construct`（答对依赖无关能力 → `block`）、`authentic`（情境不是学习者的真实任务 → `warn`）；`reviewer.md` 的 block 列表同步。
+  6. 反例存进 `agents/quiz-maker/evals/known-bad.yaml`（se-00-req q2、q3、q7，net-01 代码题），改评审时用它回放：新评审要判 `block`。
+- **怎么验证**：用新规则重出 se-00-req，学习者做一遍：没有一道题因为英文拼写或写代码丢分，也没有"不想做"的题；之后抽查其他单元按新评审扫出来的题。
