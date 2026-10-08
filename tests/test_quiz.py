@@ -26,6 +26,14 @@ TERM = {"id": "q4", "checker": "terminal", "concept": "t.git", "level": 3, "prom
 
 
 def good_quiz():
+    """每道题的 key 写了对应第几条 outcome 和证据（D-073）；两条 outcome 都有题。"""
+    q = _quiz()
+    for i, x in enumerate(q["questions"]):
+        x["key"].update(outcome=i % 2 + 1, evidence="答对说明能说出当前目录；不会的人会把它当成上一级")
+    return q
+
+
+def _quiz():
     return copy.deepcopy({"title": "Shell 单元题", "questions": [
         {"id": "q1", "checker": "choice", "concept": "tools.shell.cwd", "level": 1, "prompt": "pwd 打印什么？",
          "options": ["上一个目录", "当前目录"], "key": {"answer": "B", "explain": "print working directory",
@@ -68,7 +76,31 @@ def test_static_checks_point_at_the_broken_question():
     assert {a for a, _ in found} == {"/questions/1", "/questions/2", "/questions/3", "/questions/4", "/questions/5"}
     few = {"title": "x", "questions": good_quiz()["questions"][:2]}
     whats = [f.what for f in quiz_findings(few, NODES, CHECKERS) if f.address == ""]
-    assert any("6–8" in w for w in whats) and any("3 种题型" in w for w in whats) and any("4 级" in w for w in whats)
+    assert any("6–8" in w for w in whats) and any("4 级" in w for w in whats)
+
+
+def test_one_checker_is_enough_when_it_fits_the_evidence():
+    """题型跟着证据走，不配额（D-073）：整套都是选择题和简答题也能过。"""
+    q = good_quiz()
+    for x in q["questions"]:
+        if x["checker"] in ("code", "terminal", "fill"):
+            x.update(checker="short", prompt="为什么？")
+            x["key"] = {"rubric": ["说出原因（1）"], "explain": "x", "parts": [{"concept": x["concept"]}],
+                        "outcome": 1, "evidence": "答对说明能解释原因"}
+            x.pop("file", None), x.pop("tests", None), x.pop("starter", None), x.pop("setup", None)
+    assert quiz_findings(q, NODES, CHECKERS, outcomes=2) == []
+
+
+def test_every_question_says_which_outcome_it_proves_and_every_outcome_has_one():
+    """每道题先定证据（D-073）：key.outcome 指向简报里的第几条，key.evidence 写答对说明什么；每条 outcome 至少一道。"""
+    q = good_quiz()
+    assert quiz_findings(q, NODES, CHECKERS, outcomes=2) == []
+    q["questions"][0]["key"].pop("evidence")
+    q["questions"][1]["key"]["outcome"] = 9
+    found = quiz_findings(q, NODES, CHECKERS, outcomes=2)
+    assert {f.address for f in found} == {"/questions/0", "/questions/1"}
+    uncovered = [f.what for f in quiz_findings(good_quiz(), NODES, CHECKERS, outcomes=3) if f.address == ""]
+    assert any("第 3 条" in w for w in uncovered)
 
 
 def test_every_scoring_point_names_its_concept_and_misconceptions_exist_or_are_proposed():
@@ -144,6 +176,7 @@ def tools_quiz():
     q = good_quiz()
     q["questions"][3]["concept"] = "tools.cmd.pwd"            # 只能用这个学科知识图里的节点
     q["questions"][3]["key"]["parts"] = [{"concept": "tools.cmd.pwd"}]
+    q["questions"][5]["key"]["outcome"] = 3                   # git_unit 有 3 条 outcome，每条都要有题
     return q
 
 

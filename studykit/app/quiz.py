@@ -162,13 +162,14 @@ class QuizMaker:
     # ---------- 工具 ----------
 
     @staticmethod
-    def _known(inp: dict) -> tuple[set[str], dict[str, set[str]]]:
-        """输入里的知识点 id，和它们下面已有的误解 id。"""
-        return set(inp["nodes"]), {nid: set(ms) for nid, ms in (inp.get("misconceptions") or {}).items()}
+    def _known(inp: dict) -> tuple[set[str], dict[str, set[str]], int]:
+        """输入里的知识点 id、它们下面已有的误解 id、outcome 的条数（D-073）。"""
+        return (set(inp["nodes"]), {nid: set(ms) for nid, ms in (inp.get("misconceptions") or {}).items()},
+                len(inp.get("outcomes") or []))
 
-    def static(self, quiz: dict, known: tuple[set[str], dict[str, set[str]]]) -> list[Finding]:
-        node_ids, misconceptions = known
-        out = quiz_findings(quiz, node_ids, set(self.checkers), misconceptions=misconceptions)
+    def static(self, quiz: dict, known: tuple[set[str], dict[str, set[str]], int]) -> list[Finding]:
+        node_ids, misconceptions, outcomes = known
+        out = quiz_findings(quiz, node_ids, set(self.checkers), misconceptions=misconceptions, outcomes=outcomes)
         for i, q in enumerate(quiz.get("questions") or [] if isinstance(quiz, dict) else []):
             k = q.get("key") or {}
             if q.get("checker") == "terminal":

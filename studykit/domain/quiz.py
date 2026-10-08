@@ -116,9 +116,11 @@ def _part_findings(q: dict, k: dict, name: str, node_ids: set[str], known: dict[
 
 
 def quiz_findings(quiz: dict, node_ids: set[str], checkers: set[str], count: tuple[int, int] = (6, 8),
-                  misconceptions: dict[str, set[str]] | None = None) -> list[Finding]:
+                  misconceptions: dict[str, set[str]] | None = None, outcomes: int = 0) -> list[Finding]:
     """静态检查（免费，出题 agent 提交时就跑）：结构、每种题的必填、答案不漏进题面、整套的分布（CLAUDE.md「出题」）、
-    得分点的标注（D-056）。misconceptions = 知识图里已有的误解（知识点 → 误解 id）。"""
+    得分点的标注（D-056）、每道题的证据（D-073）。misconceptions = 知识图里已有的误解（知识点 → 误解 id）；
+    outcomes = 简报里 outcome 的条数（0 = 不知道，不查 key.outcome 的范围和覆盖）。
+    题型不配额（D-073）：题型跟着"要观察到什么行为"走，配额会逼出和单元无关的题。"""
     out: list[Finding] = []
     add = lambda address, what: out.append(Finding(address, what, EVALUATOR))  # noqa: E731
     if not isinstance(quiz, dict):
@@ -159,6 +161,10 @@ def quiz_findings(quiz: dict, node_ids: set[str], checkers: set[str], count: tup
             add(at, f"{name}：缺少 prompt")
         if not str(k.get("explain") or "").strip():
             add(at, f"{name}：key 里缺少 explain（批改后显示的解析）")
+        if not str(k.get("evidence") or "").strip():
+            add(at, f"{name}：key 里缺少 evidence（答对说明学习者能做到什么、不会的人会怎么错）")
+        if outcomes and k.get("outcome") not in range(1, outcomes + 1):
+            add(at, f"{name}：key.outcome 要写这道题证明的是简报里第几条 outcome（1–{outcomes}）")
         c = q.get("checker")
         if c == "choice":
             opts, ans = q.get("options") or [], k.get("answer")
@@ -209,9 +215,10 @@ def quiz_findings(quiz: dict, node_ids: set[str], checkers: set[str], count: tup
             leaks = ["参考实现"]
         if leaks:
             add(at, f"{name}：题干里直接出现了答案：{'、'.join(map(str, leaks))}")
-    kinds = {q.get("checker") for q in qs}
-    if qs and len(kinds) < 3:
-        add("", f"至少用 3 种题型（现在 {len(kinds)} 种：{'、'.join(sorted(map(str, kinds)))}）")
+    covered = {(q.get("key") or {}).get("outcome") for q in qs}
+    missing = [i for i in range(1, outcomes + 1) if i not in covered]
+    if qs and missing and len(qs) >= outcomes:
+        add("", f"每条 outcome 至少一道题：第 {'、'.join(map(str, missing))} 条还没有")
     if qs and not any(q.get("level") == 4 for q in qs):
         add("", "至少 1 道 4 级题（找 bug、判断取舍、nanoteacher 映射）")
     return out
