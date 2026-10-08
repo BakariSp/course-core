@@ -59,6 +59,11 @@
 第一段必须是 `progress/course.yaml` 里的学科 id。新概念加进 `knowledge/<学科>.yaml`（`python study.py kg check` 会报出没登记的）。
 粒度：一个概念对应"一个能单独答错的点"。太粗（`os.sync`）就看不出薄弱点在哪，太细又不好积累练习次数。
 
+## 每道题的证据（`key.outcome`、`key.evidence`，D-073）
+
+出题 agent 出的单元题，每道题的 key 写：`outcome` = 这道题证明的是课程第几条 outcome（数字），`evidence` = 一句"答对说明学习者能……；不会的人会……"。
+静态检查要求每条 outcome 至少一道题（题数够时）；题型不配额。出题原则见 [agents/quiz-maker/prompt/principles.md](../agents/quiz-maker/prompt/principles.md)。
+
 ## 得分点（`key.parts`，D-056）
 
 一道题常常同时考几个知识点（一道多选题的选项分别讲转发、选路、排队）。`key.parts` 把每个得分点记到它自己的知识点上：
