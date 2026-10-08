@@ -2173,7 +2173,7 @@ cs-study        路线   我   助手
   - **不改评测**：评审模型的 rubric 没加"有没有讲设计原因"。要加，按 D-022 另外提议、学习者拍板。
 - **怎么验证**：下一个新备课的单元，抽查讲解里每个新机制，在用法前面有没有"解决什么问题 / 别的做法 / 代价"；学习者读课件时，"看不懂为什么要这样写"的提问变少。
 
-## D-073 出题先定证据再选题型：答对只能靠这个单元的概念，不靠英文拼写、不靠无关的代码 · 开发 · 2026-10-08
+## D-073 出题先定证据再选题型：答对只能靠这个单元的概念，不靠英文拼写、不靠无关的代码 · 验证 · 2026-10-08
 
 > 学习者 2026-10-08 拍板："术语不考拼写，排第一，6–8 道保留，开始改"。这条改了评测标准（评审的 rubric），按 D-022 由学习者拍板。
 
@@ -2196,3 +2196,5 @@ cs-study        路线   我   助手
   5. 评审：rubric 加 `construct`（答对依赖无关能力 → `block`）、`authentic`（情境不是学习者的真实任务 → `warn`）；`reviewer.md` 的 block 列表同步。
   6. 反例存进 `agents/quiz-maker/evals/known-bad.yaml`（se-00-req q2、q3、q7，net-01 代码题），改评审时用它回放：新评审要判 `block`。
 - **怎么验证**：用新规则重出 se-00-req，学习者做一遍：没有一道题因为英文拼写或写代码丢分，也没有"不想做"的题；之后抽查其他单元按新评审扫出来的题。
+- **实现**（合并 1ed2cfe）：`agents/quiz-maker/prompt/principles.md`（新）、`rules.md`、`formats.md`、`agent.yaml`；`studykit/domain/quiz.py` 静态检查；`reviewer.md`、`evals/rubric.md`；回放用例 `evals/known-bad.yaml` 和 `scripts/replay_quiz_review.py`；`CLAUDE.md`「出题」节、`docs/question-format.md`。
+- **回放**（2026-10-08，评审模型 deepseek-v4-pro，每道题评一次）：6 道真实题（4 道坏题、2 道好题），旧评审判对 2/6（坏题只给 warn「措辞有歧义」），新评审判对 6/6（4 道坏题都按 `construct` 判 block，2 道好题没有 block）。只跑了一次，模型的输出会有波动。
