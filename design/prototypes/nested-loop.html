@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>看懂嵌套循环 · 从值到结果</title>
+<style>
+  :root{color-scheme:light dark;--bg:light-dark(#f8f9f6,#171b1a);--paper:light-dark(#fff,#202624);--ink:light-dark(#24352f,#edf3ef);--muted:light-dark(#63716a,#a7b9af);--line:light-dark(#dbe3dc,#3d4b43);--x:light-dark(#126b63,#74d5c7);--xs:light-dark(#e5f3ef,#253f39);--y:light-dark(#7453a1,#c4a7ef);--ys:light-dark(#f0ebf7,#393047);--yes:light-dark(#186547,#92d8b2);--no:light-dark(#765333,#dec0a1);--active:light-dark(#eaf2eb,#2c3b30);--focus:light-dark(#3c7960,#9ed7b6)}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  main{max-width:1120px;margin:auto;padding:34px 28px 60px}header{max-width:760px;margin-bottom:26px}.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted)}h1{font-size:clamp(24px,3vw,34px);line-height:1.3;margin:10px 0;font-weight:600}header p{margin:12px 0 0;color:var(--muted)}
+  .workspace{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}.code-panel{padding:20px 0;border-top:1px solid var(--line)}h2{font-size:14px;font-weight:600;margin:0 0 14px}.code-caption{font-size:12px;color:var(--muted);margin:12px 0}.code{font:14px/2 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;margin:0}.code-line{display:block;position:relative;padding:0 10px 0 34px;border-radius:4px;min-height:28px}.code-line::before{content:attr(data-line);position:absolute;left:8px;color:var(--muted);font-size:11px}.code-line.active{background:var(--active)}.code-line.active::after{content:'›';position:absolute;left:23px;color:var(--focus);font-weight:700}.x-word{color:var(--x)}.y-word{color:var(--y)}.kw{color:var(--muted)}
+  .visual-panel{min-width:0;border-top:1px solid var(--line);padding-top:20px}.frame-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}.phase{color:var(--muted);font-size:12px}.stage{width:100%;min-width:0}.stage svg{display:block;width:100%}.stage text{font:14px system-ui,"Microsoft YaHei",sans-serif;fill:var(--ink)}.stage text.small{font-size:12px;fill:var(--muted)}.stage .mono{font-family:ui-monospace,Consolas,monospace}.stage .xtext{fill:var(--x)}.stage .ytext{fill:var(--y)}.stage .value{font-size:22px;font-weight:600}.stage .big{font-size:26px;font-weight:600}.stage .struct{fill:none;stroke:var(--line);stroke-width:1}.stage .input{fill:var(--paper);stroke:var(--line)}.stage .pick-x{fill:var(--xs);stroke:var(--x);stroke-width:2}.stage .pick-y{fill:var(--ys);stroke:var(--y);stroke-width:2}.stage .operand-x{fill:var(--xs)}.stage .operand-y{fill:var(--ys)}.stage .result-box{fill:var(--paper);stroke:var(--line)}.stage .yes{fill:var(--yes)}.stage .no{fill:var(--no)}.stage .trail{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 5}.stage .focus-line{fill:none;stroke:var(--focus);stroke-width:2}.stage .flying{fill:var(--paper);stroke:var(--focus);stroke-width:2}
+  .explanation{min-height:82px;border-left:3px solid var(--focus);padding:4px 0 4px 14px;margin:8px 0 20px}.explanation strong{display:block;font-size:16px;font-weight:600}.explanation p{font-size:14px;margin:5px 0 0;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button{font:inherit;font-size:14px;padding:9px 14px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:var(--paper);cursor:pointer}button:hover:not(:disabled){border-color:var(--focus)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}button:disabled{opacity:.38;cursor:default}.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}.steps{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.progress{height:3px;background:var(--line);margin:14px 0 20px}.progress i{display:block;height:100%;width:0;background:var(--focus)}
+  .output{margin-top:20px}.output-head{display:flex;justify-content:space-between;gap:12px}.output-head span{font-size:12px;color:var(--muted)}.output-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.output-list li{min-height:56px;padding:8px 10px;border-left:1px solid var(--line)}.output-list code{display:block;font-size:14px;color:var(--ink)}.output-list small{font-size:12px;color:var(--muted)}.output-empty{font-size:14px;color:var(--muted);margin:0;min-height:56px}.facts{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}.facts b{font-weight:500;color:var(--ink)}
+  .prediction{margin:16px 0;padding:16px;background:var(--active);border-radius:8px}.prediction[hidden]{display:none}.prediction h2{margin-bottom:6px}.prediction p{font-size:14px;margin:6px 0 12px}.choices{display:flex;gap:8px;flex-wrap:wrap}.feedback{min-height:23px}.prediction button[aria-pressed=true]{border:2px solid var(--focus)}
+  .research{margin-top:36px;border-top:1px solid var(--line);padding-top:16px}summary{cursor:pointer;font-size:14px}.research-content{max-width:850px}.research table{border-collapse:collapse;font-size:14px;width:100%;margin:16px 0}.research th,.research td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}.research th{font-weight:600}.research p,.research li{font-size:14px;color:var(--muted)}a{color:var(--x);text-underline-offset:3px}.sources{padding-left:20px}.sources li{margin:6px 0}.footnote{font-size:12px;color:var(--muted);margin:24px 0 0}
+  @media(max-width:860px){main{padding:24px 20px 40px}.workspace{grid-template-columns:260px minmax(0,1fr);gap:20px}.code{font-size:12px}.output-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:660px){main{padding:20px 16px 40px}.workspace{grid-template-columns:1fr;gap:18px}header{margin-bottom:20px}.code-panel{padding:14px 0 0}.code{font-size:13px;line-height:1.8}.code-line{min-height:24px}.code-caption{margin:8px 0 0}.visual-panel{padding-top:16px}.controls button{padding:10px 12px}.steps{width:100%;margin:2px 0 0}.research th,.research td{padding:10px 4px}.explanation{min-height:94px}}
+  @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main id="lesson">
+  <header>
+    <div class="eyebrow">一个概念 · 嵌套循环</div>
+    <h1>外层固定一个值，内层从头走完</h1>
+    <p>把列表 a 中的每个数，和列表 b 中的每个数比较是否相等。先看一次比较如何得到结果，再看为什么一共比较 6 次。</p>
+  </header>
+  <div class="workspace">
+    <section class="code-panel" aria-label="实际运行的 Python 代码">
+      <h2>代码</h2>
+      <pre class="code"><code><span class="code-line" data-line="1">a = [2, 5]</span><span class="code-line" data-line="2">b = [5, 2, 8]</span><span class="code-line" data-line="3"> </span><span class="code-line" data-line="4"><span class="kw">for</span> <span class="x-word">x</span> <span class="kw">in</span> a:</span><span class="code-line" data-line="5">    <span class="kw">for</span> <span class="y-word">y</span> <span class="kw">in</span> b:</span><span class="code-line" data-line="6">        result = (<span class="x-word">x</span> == <span class="y-word">y</span>)</span><span class="code-line" data-line="7">        print(result)</span></code></pre>
+      <p class="code-caption">高亮行表示这一步刚执行的代码。<br><code>==</code> 比较两个值是否相等。</p>
+    </section>
+    <section class="visual-panel" aria-label="执行动画">
+      <div class="frame-heading"><h2 id="visual-heading">先认识输入</h2><span class="phase" id="phase">准备</span></div>
+      <div class="stage" id="stage"></div>
+      <div class="explanation" aria-live="polite"><strong id="sentence"></strong><p id="detail"></p></div>
+      <div class="controls">
+        <button class="primary" id="play" type="button">播放</button>
+        <button id="prev" type="button">上一步</button>
+        <button id="next" type="button">下一步</button>
+        <button id="reset" type="button">从头看</button>
+        <span class="steps" id="steps"></span>
+      </div>
+      <div class="progress" role="progressbar" aria-label="演示进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <div class="prediction" id="prediction" hidden>
+        <h2>先猜下一步</h2>
+        <p>x 换成 5 后，内层的 y 首先会取哪个值？</p>
+        <div class="choices"><button type="button" data-answer="5">y = 5</button><button type="button" data-answer="2">y = 2</button><button type="button" data-answer="8">y = 8</button></div>
+        <p class="feedback" id="feedback" aria-live="polite"></p>
+      </div>
+      <section class="output" aria-label="程序输出">
+        <div class="output-head"><h2>print 输出</h2><span>右下小字是对应的比较</span></div>
+        <p class="output-empty" id="empty">还没执行 print，暂时没有输出。</p>
+        <ol class="output-list" id="output"></ol>
+        <div class="facts"><span>已执行比较：<b id="checks">0 次</b></span><span>计数来自动画观察，不是输入值。</span></div>
+      </section>
+    </section>
+  </div>
+  <details class="research">
+    <summary>这次为什么这样画 · 研究依据与设计取舍</summary>
+    <div class="research-content">
+      <p>研究支持一组设计约束，不能替每个概念选出唯一的最佳图像。下表是依据研究，为这次样例作出的设计推论。</p>
+      <table><thead><tr><th>原则</th><th>这次怎样落实</th></tr></thead><tbody>
+        <tr><td>表征要对应概念</td><td>用两个取值位置表达嵌套循环；矩阵等执行结束后才出现。</td></tr>
+        <tr><td>符号含义明确</td><td>输入格放数值；结果完整写 True / False；次数另外标明单位。</td></tr>
+        <tr><td>因果链完整</td><td>输入值 → x / y → 相等比较 → result → print 输出。</td></tr>
+        <tr><td>相关信息在一起、同时出现</td><td>两个操作数和比较结果放在同一处；代码行与当前状态同步。</td></tr>
+        <tr><td>分段，学习者控制节奏</td><td>默认暂停，能前后追踪；第一次内层重新开始前停下来预测。</td></tr>
+        <tr><td>主动参与，而非只观看</td><td>预测 y 的下一个值，再继续验证自己的理解。</td></tr>
+      </tbody></table>
+      <p>复杂度是最后的归纳：这里 a 有 m 个元素、b 有 n 个元素，比较 m × n 次；只有两边长度都记作 n 时，才是 n²。这个例子遍历全部配对，遇到 True 也不会提前停止。</p>
+      <ol class="sources">
+        <li><a href="https://faculty.washington.edu/aragon/classes/hcde411/w13/readings/Tversky_AnimationFacilitate_IJHCS02.pdf" target="_blank" rel="noreferrer">Tversky 等（2002）：Animation: can it facilitate?</a> — 表征一致、可被理解；动画不必然优于静态图。</li>
+        <li><a href="https://onlinelibrary.wiley.com/doi/abs/10.1111/jcal.12197" target="_blank" rel="noreferrer">Mayer（2017）：Using multimedia for e-learning</a> — 提示、空间与时间邻近、分段。</li>
+        <li><a href="https://tecfa.unige.ch/tecfa/teaching/methodo/Mayer_Chandler01.pdf" target="_blank" rel="noreferrer">Mayer 与 Chandler（2001）：When learning is just a click away</a> — 学习者控制动画节奏的原始实验。</li>
+        <li><a href="https://faculty.cc.gatech.edu/~stasko/papers/jvlc02.pdf" target="_blank" rel="noreferrer">Hundhausen 等（2002）：算法可视化有效性的元研究</a> — 学习者的参与方式影响效果。</li>
+        <li><a href="https://pythontutor.com/articles/python-visualizer.html" target="_blank" rel="noreferrer">Python Tutor：程序状态的逐步可视化</a> — 代码、变量、输出的参考实现。</li>
+      </ol>
+    </div>
+  </details>
+  <p class="footnote">教学设计样例 · 固定输入 · 无参数调节 · 不记录学习成绩</p>
+</main>
+<script>
+(() => {
+  const A = [2, 5], B = [5, 2, 8], NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id), stage = $('stage');
+  const snapshots = [];
+  let data = {phase:'init',x:null,y:null,row:null,col:null,result:null,currentResult:false,checks:0,outputs:[],line:null,title:'先认识输入',sentence:'a 里有 2 个数，b 里有 3 个数。',detail:'输入格里的 2、5、8 都是实际数值。现在还没有取值，也没有进行比较。'};
+  function record(update) { data = {...data,...update,outputs:[...data.outputs]}; snapshots.push(structuredClone(data)); }
+  record({});
+  A.forEach((x,row) => {
+    record({phase:'outer',x,row,col:null,currentResult:false,line:4,title:'外层：取一个 x',sentence:row === 0 ? `从 a 取出第一个值：x = ${x}。` : `外层换到第二个值：x = ${x}。`,detail:row === 0 ? '接下来内层会依次取 b 的每个值；这期间 x 保持不变。' : '前一轮内层已经走完。重新执行 for y in b，会从 b 的第一个值开始。'});
+    B.forEach((y,col) => {
+      record({phase:'inner',y,col,currentResult:false,line:5,title:'内层：取一个 y',sentence:`x 保持 ${x}，从 b 取出 y = ${y}。`,detail:col === 0 && row > 0 ? '注意：y 从 8 回到 5。b 没有被修改，是内层开始了新的一轮遍历。' : '取值只是把数交给变量；还没有执行这一对数的比较。'});
+      const result = x === y;
+      record({phase:'compare',result,currentResult:true,checks:data.checks+1,line:6,title:'比较：得到一个布尔值',sentence:`${x} == ${y} → ${result ? 'True' : 'False'}`,detail:result ? '两个数相等，result 得到 True（真）。比较次数加 1。' : '两个数不相等，result 得到 False（假）。比较次数加 1。'});
+      data.outputs = [...data.outputs,{x,y,result}];
+      record({phase:'print',line:7,title:'输出：打印 result',sentence:`print(result) 输出 ${result ? 'True' : 'False'}。`,detail:col < B.length-1 ? `这一对处理完了。下一步仍然保持 x = ${x}，让 y 取 b 中的下一个值。` : row === 0 ? 'b 的三个值都比较过了。接下来回到外层，换一个 x，再走一遍 b。' : '第二轮内层也走完了，a 的两个值已全部处理。'});
+    });
+  });
+  record({phase:'summary',line:null,title:'回看：每个 x 都走完了整个 b',sentence:'2 个 x × 每个 x 比较 3 次 = 6 次。',detail:'格子里是相等比较的结果，不是调用序号。两边长度分别为 m、n 时比较 m × n 次；都为 n 时才是 n²。'});
+  const predictionStep = snapshots.findIndex(s => s.phase === 'print' && s.row === 0 && s.col === 2);
+  let index=0,playing=false,answered=false,raf=null,last=null,elapsed=0,transition=1;
+  let transitionNodes=[],fromPoints=[],toPoints=[];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function element(tag,attrs={},content) { const n=document.createElementNS(NS,tag); for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v); if(content!==undefined)n.textContent=content; return n; }
+  function text(svg,x,y,str,cls='',anchor='start') { const n=element('text',{x,y,class:cls,'text-anchor':anchor},str);svg.append(n);return n; }
+  function box(svg,x,y,w,h,cls,r=8) { const n=element('rect',{x,y,width:w,height:h,rx:r,class:cls});svg.append(n);return n; }
+  function chip(svg,cx,cy,value,cls) { const g=element('g');box(g,-22,-22,44,44,cls);text(g,0,7,String(value),'value','middle');g.setAttribute('transform',`translate(${cx},${cy})`);svg.append(g);return g; }
+  function fly(svg,from,to,value) {
+    if(reduced.matches)return;
+    const node=chip(svg,from.x,from.y,value,'flying');
+    transitionNodes.push(node);fromPoints.push(from);toPoints.push(to);transition=0;
+  }
+  function draw(s,animate) {
+    const w=Math.floor(stage.getBoundingClientRect().width), narrow=w<420;
+    const svg=element('svg',{viewBox:`0 0 ${w} ${s.phase==='summary'?304:370}`,height:s.phase==='summary'?304:370,role:'img','aria-labelledby':'svg-title svg-desc'});
+    svg.append(element('title',{id:'svg-title'},s.title),element('desc',{id:'svg-desc'},`${s.sentence} ${s.detail}`));
+    transitionNodes=[];fromPoints=[];toPoints=[];transition=1;
+    if(s.phase==='summary') {
+      const cw=Math.min(100,(w-80)/3), gx=(w-3*cw)/2+18, gy=98;
+      text(svg,20,24,'每个格子 = 一次 x == y 的结果','small');
+      text(svg,gx-20,65,'x / y','small','end');
+      B.forEach((y,c)=>text(svg,gx+c*cw+cw/2,65,String(y),'ytext value','middle'));
+      A.forEach((x,r)=>{
+        text(svg,gx-22,gy+r*64+27,String(x),'xtext value','end');
+        B.forEach((y,c)=>{box(svg,gx+c*cw+3,gy+r*64,cw-6,52,x===y?'operand-x':'result-box');text(svg,gx+c*cw+cw/2,gy+r*64+32,x===y?'True':'False',x===y?'yes mono':'no mono','middle');});
+      });
+      text(svg,w/2,268,'外层 2 轮 · 每轮内层 3 次','small','middle');
+      stage.replaceChildren(svg);return;
+    }
+    const labelX=12, arrayStart=narrow?64:98, cellWidth=54;
+    text(svg,labelX,28,'输入 a','small');text(svg,labelX,92,'输入 b','small');
+    A.forEach((value,i)=>{box(svg,arrayStart+i*cellWidth,5,44,44,s.row===i?'pick-x':'input');text(svg,arrayStart+i*cellWidth+22,34,String(value),'value','middle');});
+    B.forEach((value,i)=>{box(svg,arrayStart+i*cellWidth,69,44,44,s.col===i?'pick-y':'input');text(svg,arrayStart+i*cellWidth+22,98,String(value),'value','middle');});
+    const left=w/2-62,right=w/2+62,operandY=197;
+    text(svg,left,151,'变量 x','xtext','middle');text(svg,right,151,s.phase==='outer'&&s.y!==null?'变量 y（上次）':'变量 y','ytext','middle');
+    box(svg,left-36,161,72,68,'operand-x');box(svg,right-36,161,72,68,'operand-y');
+    text(svg,left,205,s.x===null?'—':String(s.x),'value xtext','middle');text(svg,right,205,s.y===null?'—':String(s.y),'value ytext','middle');
+    text(svg,w/2,205,'==','big mono','middle');text(svg,w/2,251,'相等比较','small','middle');
+    const showCurrent=s.currentResult;
+    svg.append(element('path',{d:`M ${w/2} 259 V 278`,class:showCurrent?'focus-line':'trail'}));
+    box(svg,w/2-99,285,198,66,'result-box');
+    text(svg,w/2,307,'变量 result','small','middle');
+    text(svg,w/2,337,s.result===null?'尚未计算':s.result?'True':'False',s.result===null?'':s.result?'yes mono value':'no mono value','middle');
+    if(!showCurrent&&s.result!==null)text(svg,w/2,369,'保留上次的值；本次比较尚未执行','small','middle');
+    if(animate&&s.phase==='outer')fly(svg,{x:arrayStart+s.row*cellWidth+22,y:27},{x:left,y:operandY},s.x);
+    if(animate&&s.phase==='inner')fly(svg,{x:arrayStart+s.col*cellWidth+22,y:91},{x:right,y:operandY},s.y);
+    if(animate&&s.phase==='compare'&&!reduced.matches) {
+      const n=element('circle',{r:4,cx:w/2,cy:259,fill:'var(--focus)'});svg.append(n);transitionNodes.push(n);fromPoints.push({x:w/2,y:259});toPoints.push({x:w/2,y:279});transition=0;
+    }
+    stage.replaceChildren(svg);
+  }
+  function render(animate=false) {
+    const s=snapshots[index];
+    draw(s,animate);
+    $('visual-heading').textContent=s.title;
+    const phaseNames={init:'准备',outer:'取 x',inner:'取 y',compare:'比较',print:'输出',summary:'归纳'};
+    $('phase').textContent=phaseNames[s.phase];$('sentence').textContent=s.sentence;$('detail').textContent=s.detail;
+    document.querySelectorAll('.code-line').forEach(n=>n.classList.toggle('active',Number(n.dataset.line)===s.line));
+    $('output').replaceChildren(...s.outputs.map(o=>{const li=document.createElement('li'),v=document.createElement('code'),note=document.createElement('small');v.textContent=o.result?'True':'False';note.textContent=`${o.x} == ${o.y}`;li.append(v,note);return li;}));
+    $('empty').hidden=s.outputs.length>0;$('checks').textContent=`${s.checks} 次`;
+    $('prev').disabled=index===0;$('next').disabled=index===snapshots.length-1;
+    $('steps').textContent=`步骤 ${index+1} / ${snapshots.length}`;
+    $('prediction').hidden=index!==predictionStep;
+    const p=index/(snapshots.length-1)*100;document.querySelector('.progress').setAttribute('aria-valuenow',String(Math.round(p)));document.querySelector('.progress i').style.width=`${p}%`;
+    updatePlay();schedule();
+  }
+  function updatePlay(){$('play').textContent=playing?'暂停':index===snapshots.length-1?'重新播放':index===predictionStep&&!answered?'继续播放':'播放';}
+  function stop(){playing=false;elapsed=0;last=null;updatePlay();}
+  function schedule(){if(raf===null&&(playing||transition<1))raf=requestAnimationFrame(tick);}
+  function tick(now){
+    raf=null;const dt=last===null?0:Math.min(now-last,80);last=now;
+    if(transition<1){
+      transition=Math.min(1,transition+dt/720);const t=transition*transition*(3-2*transition);
+      transitionNodes.forEach((n,i)=>{const f=fromPoints[i],p=toPoints[i],x=f.x+(p.x-f.x)*t,y=f.y+(p.y-f.y)*t;if(n.tagName==='circle'){n.setAttribute('cx',x);n.setAttribute('cy',y);}else n.setAttribute('transform',`translate(${x},${y})`);if(transition===1)n.remove();});
+    }
+    if(playing){elapsed+=dt;const duration=snapshots[index].phase==='compare'?2200:1800;
+      if(elapsed>=duration){elapsed=0;if(index<snapshots.length-1){index++;if(index===predictionStep&&!answered||index===snapshots.length-1)stop();render(true);}else stop();}
+    }
+    schedule();
+  }
+  $('play').addEventListener('click',()=>{
+    if(playing){stop();transition=1;render(false);return;}
+    if(index===predictionStep&&!answered){answered=true;$('feedback').textContent='继续看执行过程：外层换值后，内层会从第一个值重新开始。';index++;render(true);}
+    if(index===snapshots.length-1){index=0;answered=false;$('feedback').textContent='';document.querySelectorAll('[data-answer]').forEach(n=>n.setAttribute('aria-pressed','false'));render();}
+    playing=true;elapsed=0;last=null;updatePlay();schedule();
+  });
+  $('prev').addEventListener('click',()=>{stop();index=Math.max(0,index-1);render(true);});
+  $('next').addEventListener('click',()=>{stop();index=Math.min(snapshots.length-1,index+1);render(true);});
+  $('reset').addEventListener('click',()=>{stop();index=0;answered=false;$('feedback').textContent='';document.querySelectorAll('[data-answer]').forEach(n=>n.setAttribute('aria-pressed','false'));render();});
+  document.querySelectorAll('[data-answer]').forEach(n=>n.addEventListener('click',()=>{answered=true;document.querySelectorAll('[data-answer]').forEach(b=>b.setAttribute('aria-pressed',String(b===n)));$('feedback').textContent=n.dataset.answer==='5'?'对。重新执行 for y in b，会从 b 的第一个值 5 开始。':'会从 5 开始。外层换值后，内层重新遍历整个 b，并不接着上次的位置走。';}));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();transition=1;render();}});
+  reduced.addEventListener('change',()=>render());
+  new ResizeObserver(()=>render()).observe(stage);
+  render();
+})();
+</script>
+</body>
+</html>

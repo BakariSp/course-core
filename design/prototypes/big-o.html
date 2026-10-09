@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>O(...)：输入变大，工作量怎样增长</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f8f9f6,#171b1a);--paper:light-dark(#fff,#202624);--ink:light-dark(#24352f,#edf3ef);--muted:light-dark(#63716a,#a7b9af);--line:light-dark(#dbe3dc,#3d4b43);--green:light-dark(#126b63,#74d5c7);--gs:light-dark(#e5f3ef,#253f39);--purple:light-dark(#7453a1,#c4a7ef);--ps:light-dark(#f0ebf7,#393047);--warm:light-dark(#765333,#dec0a1);--active:light-dark(#eaf2eb,#2c3b30)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1120px;margin:auto;padding:30px 28px 48px}.eyebrow{font-size:12px;letter-spacing:.1em;color:var(--muted)}h1{font-size:clamp(24px,3vw,34px);line-height:1.35;margin:10px 0;font-weight:600}header p{max-width:800px;color:var(--muted);margin:8px 0 20px}h2{font-size:15px;font-weight:600;margin:0 0 12px}h3{font-size:16px;font-weight:600;margin:0 0 6px}button{font:inherit;font-size:14px;padding:9px 13px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer}button:disabled{opacity:.4;cursor:default}button:hover:not(:disabled){border-color:var(--green)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--green);outline-offset:3px}.primary,button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chapters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}.chapters button{font-size:13px;padding:8px 11px}.workspace{display:grid;grid-template-columns:290px minmax(0,1fr);gap:26px;align-items:start}.context,.player{border-top:1px solid var(--line);padding-top:18px;min-width:0}.definition{font-size:14px;margin:0 0 20px;color:var(--muted)}.code{font:13px/2 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.code-line{display:block;padding:0 8px;border-radius:4px;min-height:26px}.code-line.active{background:var(--active)}.code-note{font-size:12px;color:var(--muted);margin-top:12px}.meta{display:flex;justify-content:space-between;gap:12px}.meta span{font-size:12px;color:var(--muted)}#stage svg{width:100%;display:block}#stage text{font:14px system-ui,"Microsoft YaHei",sans-serif;fill:var(--ink)}#stage text.small{font-size:12px;fill:var(--muted)}#stage text.value{font-size:20px;font-weight:600}#stage text.big{font-size:24px;font-weight:600}#stage text.green{fill:var(--green)}#stage text.purple{fill:var(--purple)}#stage text.false{fill:var(--warm)}#stage .cell{fill:var(--paper);stroke:var(--line);stroke-width:1}#stage .done{fill:var(--gs)}#stage .extra{fill:var(--ps)}#stage .active{fill:var(--gs);stroke:var(--green);stroke-width:2}#stage .wire{fill:none;stroke:var(--line);stroke-width:1.5}#stage .hotwire{fill:none;stroke:var(--green);stroke-width:2}#stage .muted{fill:var(--line)}#stage .greenfill{fill:var(--green)}#stage .purplefill{fill:var(--purple)}.explanation{border-left:3px solid var(--green);padding:4px 0 4px 14px;margin:12px 0 18px;min-height:92px}.explanation p{font-size:14px;color:var(--muted);margin:5px 0 0}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.steps{font-size:12px;color:var(--muted);margin-left:auto}.progress{height:3px;background:var(--line);margin:14px 0 20px}.progress i{display:block;height:100%;background:var(--green)}.checkpoint{font-size:14px;padding:14px;background:var(--active);border-radius:6px;margin-top:16px}.checkpoint p{margin:0 0 10px}.checkpoint button{margin-right:8px}.feedback{color:var(--muted);min-height:22px;font-size:13px;margin-top:8px}.chapter-end{font-size:13px;color:var(--muted);margin:0 0 12px}.references{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}summary{cursor:pointer}a{color:var(--green);text-underline-offset:3px}.note{font-size:12px;color:var(--muted);margin-top:20px}.growth-table{border-collapse:collapse;width:100%;font-size:14px;margin:18px 0}.growth-table td,.growth-table th{padding:11px 7px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.growth-table td:first-child,.growth-table th:first-child{text-align:left}.growth-table tr.active{background:var(--active)}.growth-table th{font-weight:600}.growth-table caption{text-align:left;font-size:12px;color:var(--muted);margin-bottom:10px}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+@media(max-width:860px){.workspace{grid-template-columns:240px minmax(0,1fr);gap:20px}main{padding:24px 20px 40px}.code{font-size:12px}}
+@media(max-width:660px){main{padding:20px 16px 36px}.workspace{grid-template-columns:1fr;gap:20px}.definition{margin-bottom:12px}.code{font-size:13px}.chapters{gap:6px;margin-bottom:20px}.chapters button{font-size:12px}.steps{width:100%;margin-left:0}.growth-table{font-size:12px}.growth-table td,.growth-table th{padding:9px 3px}.explanation{min-height:110px}}
+</style>
+</head>
+<body>
+<main>
+  <header><div class="eyebrow">prog-05-data · 第 4 节 · 可播放讲解</div><h1>O(...)：输入变大，工作量怎样增长</h1><p>O(...) 描述资源消耗随输入规模增长的上界。先跟着代码数操作，再看增长规律；这一页数的是操作次数，动画速度不代表程序耗时。</p></header>
+  <nav class="chapters" aria-label="讲解章节" id="chapters"></nav>
+  <div class="workspace">
+    <aside class="context"><h2 id="context-title"></h2><p class="definition" id="definition"></p><pre class="code"><code id="code"></code></pre><p class="code-note" id="code-note"></p></aside>
+    <section class="player" aria-label="复杂度演示">
+      <div class="meta"><h2 id="visual-title"></h2><span id="phase"></span></div>
+      <div id="stage"></div><div id="table" hidden></div>
+      <div class="explanation" aria-live="polite"><h3 id="sentence"></h3><p id="detail"></p></div>
+      <p class="chapter-end" id="chapter-end" hidden>这一段讲完了。可以重播，或点“下一段”继续。</p>
+      <div class="controls"><button id="play" class="primary" type="button">播放</button><button id="prev" type="button">上一步</button><button id="next" type="button">下一步</button><button id="next-chapter" type="button">下一段</button><span class="steps" id="steps"></span></div>
+      <div class="progress" role="progressbar" aria-label="本段进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <div class="checkpoint" id="checkpoint" hidden><p id="question"></p><div id="answers"></div><div class="feedback" id="feedback" aria-live="polite"></div></div>
+    </section>
+  </div>
+  <details class="references"><summary>与课程的对应关系、计数约定和讲义</summary><p>这页覆盖第 4 节的目标：把重复次数与输入规模联系起来，并解释常数、低阶项和常见增长类别。前两段的“比较”都是整数相等比较，按一次常数成本的操作计；数组取值和小整数运算也按单位成本模型讲解。</p><p>真实代码还包含循环控制等操作，所以“比较恰好 n² 次”不等于“程序全部只运行 n² 条机器指令”。这些额外操作不会改变这里的增长阶。复杂度受算法、数据结构和输入情况影响。</p><p>两个不同长度的列表做全配对是 m × n；这里特意让两边都用同一个 n 项列表。含提前退出的 list 成员测试最多扫描 n 项，因此课程中的 overlap 最坏情况下是 O(mn)，不一定每次都做满 mn 次比较。</p><p>O(2ⁿ) 表格用 2ⁿ 作增长模型。朴素 fib 的调用次数不是恰好 2ⁿ，也不是 n 每加 1 就翻好几倍；它可以用 O(2ⁿ) 作上界，更紧的界是 Θ(φⁿ)，φ≈1.618。</p><p>讲义：<a href="https://www.composingprograms.com/pages/28-efficiency.html" target="_blank" rel="noreferrer">Composing Programs · 2.8 Efficiency</a>。<a href="http://127.0.0.1:8770/?unit=prog-05-data#s4">回到原课程第 4 节</a> · <a href="nested-loop.html">回看嵌套循环</a></p></details>
+  <p class="note">每段默认暂停，点播放观看；预测题可选，不会挡住播放。各段可独立重播。</p>
+</main>
+<script>
+(() => {
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const values=[2,5,8,11,14,17,20,23];
+const chapterData=[
+ {label:'1 数什么',title:'先分清：输入、结果、次数',definition:'n 是列表里的元素个数。result 是一次运算的结果。R(n) 是选定操作执行的次数。它们是三件不同的事。',code:['items = [2, 5]','for x in items:','    for y in items:','        result = (x == y)'],note:'高亮行表示这一步执行的代码。这里只数第 4 行的比较。'},
+ {label:'2 输入翻倍',title:'看 1、n、n² 怎样增长',definition:'同样是 n 项输入，做一次取值、逐项处理、全配对比较，工作量分别怎样变化？这三个例子做的事情不同，用来说明增长类别。',code:['# 一次取值','first = items[0]','','# 逐项处理','for x in items:','    doubled = x * 2','','# 全配对比较','for x in items:','    for y in items:','        equal = (x == y)'],note:'每条计数轨道只统计它对应的操作：取值 / 乘法 / 相等比较。'},
+ {label:'3 常数因子',title:'为什么 3n 也写 O(n)',definition:'常数因子会影响实际工作量；但不改变输入增长时的倍率。把 n 变成 2n，一次处理和三次处理都会翻倍。',code:['# 每个元素做一次加法','for x in items:','    p = x + 1','','# 每个元素做三次加法','for x in items:','    p = x + 1','    q = x + 2','    r = x + 3'],note:'本段数加法次数。每个色块代表一次加法，不是数值或结果。'},
+ {label:'4 低阶项',title:'为什么 n + n² 写 O(n²)',definition:'先逐项处理，再做全配对：先花 n 次操作，再花 n² 次。输入越大，平方那一部分占得越多。',code:['# 先逐项转换','for x in items:','    transformed = x - 1','','# 再做全配对','for x in items:','    for y in items:','        equal = (x == y)'],note:'紫色：n 次减法；绿色：n² 次比较。两种操作都按单位成本计。'},
+ {label:'5 每次折半',title:'为什么折半是 O(log n)',definition:'每轮都把剩余规模减半。工作量取决于“折半几次能到 1”，而不是把所有元素逐个处理。',code:['size = 8','while size > 1:','    size = size // 2'],note:'// 是向下取整除法。这里的 n 是 size 的初始值；数的是第 3 行执行次数。'},
+ {label:'6 常见类别',title:'常见增长类别放在一起看',definition:'先看具体机制，再读增长模型。表里的 f(n) 是代表性的函数值，不是对所有实际算法的精确计时或指令数。',code:[],note:'对数采用底数 2；n 取 4、8、16，数值能直接算出来。'},
+ {label:'7 O 的含义',title:'O(...) 是增长上界',definition:'R(n) = O(f(n))：从某个输入规模起，R(n) 不超过某个固定常数乘以 f(n)。常数不能随 n 增长。',code:['R(n) ≤ C × f(n)','# 对所有足够大的 n 成立','# C 是与 n 无关的常数'],note:'这里展示的是数学关系，不是 Python 代码。O 给上界；Θ 则同时给上界和下界。'}
+];
+const scripts=[];
+scripts[0]=[{kind:'trace',n:2,row:null,col:null,count:0,result:null,title:'输入里只有两个值',sentence:'items = [2, 5]，所以 n = 2。',detail:'2、5 是输入值；n = 2 是元素个数。比较尚未发生，计数为 0。',line:1}];
+let checks=0;
+for(let r=0;r<2;r++){
+ scripts[0].push({kind:'trace',n:2,row:r,col:null,count:checks,result:null,title:'外层固定一个 x',sentence:`x = ${values[r]}；内层从第一个值重新开始。`,detail:'一个 x 要与列表里的每个 y 比较。输入中的数值保持不变。',line:2});
+ for(let c=0;c<2;c++){
+  scripts[0].push({kind:'trace',n:2,row:r,col:c,count:checks,result:null,title:'取到这一对数',sentence:`x = ${values[r]}，y = ${values[c]}。`,detail:'取值还没有完成比较。这一步不增加比较次数。',line:3});
+  checks++;
+  scripts[0].push({kind:'trace',n:2,row:r,col:c,count:checks,result:values[r]===values[c],title:'比较得到结果；计数加一',sentence:`${values[r]} == ${values[c]} → ${r===c?'True':'False'}`,detail:`result 是${r===c?'真':'假'}；已执行 ${checks} 次比较。即使结果是 False，这次比较也消耗一次工作。`,line:4});
+ }
+}
+scripts[0].push({kind:'trace',n:2,row:1,col:1,count:4,result:true,title:'结果与次数各有含义',sentence:'n = 2，最后的 result = True，总共比较 4 次。',detail:'复杂度关注的是次数如何随 n 增长；True 的个数、输入数值大小都不是这里的比较次数。',line:null});
+scripts[1]=[
+ {kind:'growth',n:2,title:'从 2 项开始',sentence:'一次取值 1 次；逐项处理 2 次；全配对比较 4 次。',detail:'下方色块表示已经完成的选定操作。每块 = 一次操作；块里没有输入数值。'},
+ {kind:'growth',n:4,title:'输入从 2 项变成 4 项',sentence:'n 翻倍：1 → 1，2 → 4，4 → 16。',detail:'一次取值不增加；逐项处理翻倍；全配对的两个维度都翻倍，所以比较次数变成 4 倍。'},
+ {kind:'growth',n:8,title:'再从 4 项变成 8 项',sentence:'n 再翻倍：1 → 1，4 → 8，16 → 64。',detail:'规律没有改变。固定次数归为 O(1)，逐项处理归为 O(n)，全配对归为 O(n²)。'}
+];
+scripts[2]=[2,4,8].map(n=>({kind:'constant',n,title:`n = ${n}：一次处理和三次处理`,sentence:`n 次加法 = ${n} 次；3n 次加法 = ${3*n} 次。`,detail:n===2?'三次处理确实多做了 3 倍的工作，不能说它们同样快。':`输入从 ${n/2} 变成 ${n}，两种写法的加法次数都翻倍；它们都属于线性增长 O(n)。`}));
+scripts[2].push({kind:'constant',n:8,title:'化简的是增长类别',sentence:'O(3n) 写成 O(n)，没有说“3 倍的开销不存在”。',detail:'500n 同样属于 O(n)。实际优化仍要关注常数；复杂度分类只关注增长规律。'});
+scripts[3]=[2,4,8].map(n=>({kind:'terms',n,title:`n = ${n}：一排加一个方阵`,sentence:`n + n² = ${n} + ${n*n} = ${n+n*n} 次操作。`,detail:`逐项处理占总量约 ${Math.round(100/(n+1))}%；平方部分占约 ${Math.round(100*n/(n+1))}%。n 越大，平方部分越占主导。`}));
+scripts[3].push({kind:'shares',n:100,title:'到 n = 100，差距更明显',sentence:'100 + 10,000 = 10,100；线性部分不到 1%。',detail:'“忽略低阶项”不表示那 100 次没有执行，而是用 n² 描述大规模时的增长。'});
+scripts[3].push({kind:'shares',n:1000,title:'到 n = 1,000，线性部分更小',sentence:'1,000 + 1,000,000 = 1,001,000；线性部分约 0.1%。',detail:'从公式也能看见：n ≥ 1 时，n² ≤ n² + n ≤ 2n²，所以它与 n² 在固定倍数范围内。'});
+scripts[4]=[8,4,2,1].map((size,i)=>({kind:'halve',n:8,size,count:i,title:i===0?'从规模 8 开始':`第 ${i} 次折半`,sentence:i===0?'size = 8，暂时没有做除法。':`${[8,4,2][i-1]} // 2 = ${size}；累计 ${i} 次。`,detail:size===1?'8 → 4 → 2 → 1，共 3 次。log₂8 = 3，正是在问“2 乘几次得到 8”。':'每轮只做一次折半操作；没有逐项扫描所有输入。',line:i===0?1:3}));
+scripts[4].push({kind:'log',n:16,title:'规模翻倍，只多一次折半',sentence:'8 需要 3 次；16 需要 4 次；32 需要 5 次。',detail:'每增加一倍规模，只在折半链开头多一轮。这就是对数增长 O(log n)。'});
+scripts[4].push({kind:'log',n:32,title:'为什么对数的底可以省略',sentence:'log₂n 和 log₁₀n 只相差固定倍数。',detail:'换底关系：log₂n = log₁₀n / log₁₀2。固定倍数不改变增长类别；这条规则只针对对数，不适用于指数的底数。'});
+const families=[['O(1)','固定次数',[1,1,1]],['O(log n)','反复折半',[2,3,4]],['O(n)','逐项处理',[4,8,16]],['O(n log n)','每层 n 份工作，共 log₂n 层',[8,24,64]],['O(n²)','n × n 全配对',[16,64,256]],['O(2ⁿ)','n 个二选一产生的全部组合',[16,256,65536]]];
+scripts[5]=families.map((f,i)=>({kind:i===3?'levels':i===5?'branches':'table',family:i,n:4,title:f[0]+' · '+f[1],sentence:i===3?'4 项，每层处理 4 项，共 2 层：模型工作量是 8。':i===5?'n 每增加 1，二选一的组合数就翻倍。':`${f[0]}：${f[1]}。`,detail:i===3?'以分层归并为例，规模 4、8、16 对应 2、3、4 层；每层线性处理，产生 n log n 的增长。表里的数是模型值，不是排序的精确比较次数。':i===5?'4 个二选一有 16 种组合；8 个有 256 种；16 个有 65,536 种。指数增长与平方增长不同。':i===1?'对数增长中，输入翻倍只多一轮。':i===0?'固定次数不是“一定只做一次”；固定做 100 次也属于 O(1)。':'先找重复次数，再归类。不要只看代码是否写了 for；循环次数及每次成本都重要。'}));
+scripts[6]=[
+ {kind:'bound',mode:0,title:'一个固定倍数就能罩住它',sentence:'R(n) = n² + n；选择 C = 2，f(n) = n²。',detail:'对 n ≥ 1，R(n) ≤ 2n²。绿色是实际模型工作量，空心边框标的是允许的上界；上界不要求处处等于实际值。'},
+ {kind:'bound',mode:1,title:'上界不一定是最紧的',sentence:'n 次处理可以写 O(n)，也可以写 O(n²)。',detail:'因为 n ≤ n²（n ≥ 1）。工程讨论通常选择能更准确反映增长的界，所以逐项处理一般说 O(n)。'},
+ {kind:'bound',mode:2,title:'回到这节课的判断方法',sentence:'输入规模是什么 → 数什么操作 → 重复几次 → 随规模怎样涨。',detail:'然后化简常数和低阶项。完整资源模型若同时被上下两个固定倍数夹住，可写 Θ(...)；O(...) 只承诺上界。'}
+];
+let chapter=0,index=0,playing=false,elapsed=0,last=null,raf=null,motion=1,move=null,rectMoves=[],previousGrowth=null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function el(tag,attrs={},content){const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(content!==undefined)n.textContent=content;return n;}
+function txt(svg,x,y,str,cls='',anchor='start'){const n=el('text',{x,y,class:cls,'text-anchor':anchor},str);svg.append(n);return n;}
+function box(svg,x,y,w,h,cls,r=5){const n=el('rect',{x,y,width:w,height:h,rx:r,class:cls});svg.append(n);return n;}
+function blocks(svg,x,y,count,cols,size,cls,prefix=null){for(let i=0;i<count;i++){const n=box(svg,x+(i%cols)*size,y+Math.floor(i/cols)*size,size-3,size-3,cls,3);if(prefix)n.setAttribute('data-motion-key',`${prefix}-${Math.floor(i/cols)}-${i%cols}`);}}
+function svgBase(w,h,s){const svg=el('svg',{viewBox:`0 0 ${w} ${h}`,height:h,role:'img','aria-label':s.title});svg.append(el('title',{},s.title),el('desc',{},s.sentence+' '+s.detail));return svg;}
+function input(svg,w,n,y=28){txt(svg,12,y,'输入值','small');const sz=Math.min(46,(w-82)/n);values.slice(0,n).forEach((v,i)=>{box(svg,74+i*sz,y-20,sz-4,35,'cell');txt(svg,74+i*sz+(sz-4)/2,y+4,String(v),'','middle');});txt(svg,12,y+48,`n = ${n} 项`,'green');}
+function renderTrace(w,s,animate){const svg=svgBase(w,400,s);input(svg,w,2);const lx=w/2-60,rx=w/2+60;
+ txt(svg,lx,114,'变量 x','green','middle');txt(svg,rx,114,'变量 y','purple','middle');box(svg,lx-32,125,64,54,'done');box(svg,rx-32,125,64,54,'extra');txt(svg,lx,160,s.row===null?'—':String(values[s.row]),'value green','middle');txt(svg,rx,160,s.col===null?'—':String(values[s.col]),'value purple','middle');txt(svg,w/2,160,'==','big','middle');
+ txt(svg,w/2,205,s.result===null?'本次比较尚未执行':`result = ${s.result?'True':'False'}`,s.result===null?'small':s.result?'value green':'value false','middle');
+ txt(svg,12,245,'比较记录 · 每格是结果','small');const sz=46,gx=w/2-46,gy=275;[2,5].forEach((v,c)=>txt(svg,gx+c*sz+21,267,String(v),'purple','middle'));[2,5].forEach((v,r)=>{txt(svg,gx-18,gy+r*sz+26,String(v),'green','end');for(let c=0;c<2;c++){const k=r*2+c;box(svg,gx+c*sz,gy+r*sz,sz-4,sz-4,k<s.count?'done':'cell');if(k<s.count)txt(svg,gx+c*sz+21,gy+r*sz+26,r===c?'True':'False',r===c?'small green':'small false','middle');}});
+ txt(svg,12,392,`已执行比较：${s.count} 次`,'green');
+ if(animate&&!reduced.matches&&s.row!==null&&s.col!==null){const dot=el('circle',{r:5,cx:rx,cy:179,fill:'var(--green)'});svg.append(dot);move={node:dot,from:{x:rx,y:179},to:{x:w/2,y:187}};motion=0;}return svg;}
+function renderGrowth(w,s,animate){const sz=Math.min(28,(w-40)/8),h=307+sz*s.n+20,svg=svgBase(w,h,s);input(svg,w,s.n);txt(svg,12,110,'每个色块 = 一次选定操作','small');
+ const ys=[146,227,307],counts=[1,s.n,s.n*s.n],labels=['O(1) · 取第一个值','O(n) · 每项乘 2','O(n²) · 全配对比较'];
+ labels.forEach((label,i)=>{txt(svg,12,ys[i]-14,label);txt(svg,w-12,ys[i]-14,`${counts[i]} 次`,'green','end');blocks(svg,12,ys[i],counts[i],i===2?s.n:8,sz,'done',`lane${i}`);});
+ if(animate&&!reduced.matches&&previousGrowth&&s.n>previousGrowth.n){
+  svg.querySelectorAll('[data-motion-key]').forEach(node=>{const [lane,row,col]=node.getAttribute('data-motion-key').split('-'),old=previousGrowth.n;
+   if(lane==='lane0'||lane==='lane1'&&Number(col)<old||lane==='lane2'&&Number(row)<old&&Number(col)<old)return;
+   const to={x:Number(node.getAttribute('x')),y:Number(node.getAttribute('y')),width:sz-3,height:sz-3};
+   const from={x:Math.min(to.x,12+old*sz),y:lane==='lane2'?Math.min(to.y,307+old*sz):to.y,width:1,height:1};
+   Object.entries(from).forEach(([k,v])=>node.setAttribute(k,v));rectMoves.push({node,from,to});motion=0;
+  });
+ }
+ previousGrowth={n:s.n};return svg;}
+function renderConstant(w,s){const sz=Math.min(28,(w-40)/8),svg=svgBase(w,344,s);txt(svg,12,26,`输入规模 n = ${s.n}`,'value');txt(svg,12,58,'每块 = 一次加法；不是输入值','small');txt(svg,12,96,`一次处理：n = ${s.n} 次`,'green');blocks(svg,12,113,s.n,8,sz,'done');txt(svg,12,181,`三次处理：3n = ${3*s.n} 次`,'purple');blocks(svg,12,199,3*s.n,8,sz,'extra');txt(svg,12,312,'输入翻倍 → 两边的工作量都翻倍','small');return svg;}
+function renderTerms(w,s){const sz=Math.min(28,(w-40)/8),svg=svgBase(w,135+sz*(s.n+1)+46,s);txt(svg,12,26,`n = ${s.n} 项`,'value');txt(svg,12,58,`逐项处理：${s.n} 次减法`,'purple');blocks(svg,12,75,s.n,8,sz,'extra');txt(svg,12,sz+111,`全配对：${s.n*s.n} 次比较`,'green');blocks(svg,12,sz+128,s.n*s.n,s.n,sz,'done');return svg;}
+function renderShares(w,s){const svg=svgBase(w,260,s),n=s.n,usable=w-24;txt(svg,12,27,`n = ${n.toLocaleString()}`,'value');txt(svg,12,71,`绿色：n² = ${(n*n).toLocaleString()} 次比较`,'green');txt(svg,12,101,`紫色：n = ${n.toLocaleString()} 次减法`,'purple');box(svg,12,134,usable*n/(n+1),44,'greenfill');box(svg,12+usable*n/(n+1),134,usable/(n+1),44,'purplefill',0);txt(svg,12,210,`总计 ${(n*n+n).toLocaleString()} 次`);txt(svg,12,243,`紫色占比：${(100/(n+1)).toFixed(n===100?2:1)}%`,'small');return svg;}
+function renderHalve(w,s){const svg=svgBase(w,250,s),sz=Math.min(29,(w-24)/8);txt(svg,12,27,'剩余规模 size','small');txt(svg,12,64,String(s.size),'big green');for(let i=0;i<8;i++)box(svg,12+i*sz,90,sz-3,32,i<s.size?'done':'cell');txt(svg,12,150,`已执行折半：${s.count} 次`);txt(svg,12,192,[8,4,2,1].slice(0,s.count+1).join(' → '),'value');txt(svg,12,237,'色块表示规模单位，不是数组数值','small');return svg;}
+function renderLog(w,s){const svg=svgBase(w,290,s);[8,16,32].forEach((n,i)=>{txt(svg,12,28+i*80,`n = ${n} · ${Math.log2(n)} 次`);txt(svg,12,54+i*80,Array.from({length:Math.log2(n)+1},(_,j)=>n/(2**j)).join(' → '),'small');});return svg;}
+function renderLevels(w,s){const svg=svgBase(w,230,s),sz=Math.min(45,(w-40)/4);txt(svg,12,27,'n = 4；log₂4 = 2 层','small');for(let r=0;r<2;r++){txt(svg,12,64+r*78,`第 ${r+1} 层：4 份处理`);blocks(svg,12,79+r*78,4,4,sz,r===0?'done':'extra');}return svg;}
+function renderBranches(w,s){const svg=svgBase(w,180,s);txt(svg,12,27,'四次二选一 → 16 种组合','small');const sz=Math.min(31,(w-24)/8);blocks(svg,12,52,16,8,sz,'done');txt(svg,12,145,'每块是一种不同的组合，不是调用数','small');return svg;}
+function renderBound(w,s){const svg=svgBase(w,310,s);if(s.mode===0){const ns=[2,4,8],max=128,barWidth=(w-65)/3;ns.forEach((n,i)=>{const x=22+i*(w-30)/3,y=244,upper=2*n*n,actual=n*n+n;box(svg,x,y-upper/max*160,barWidth,upper/max*160,'cell',0);box(svg,x+3,y-actual/max*160,barWidth-6,actual/max*160,'done',0);txt(svg,x+barWidth/2,y-upper/max*160-9,String(upper),'small','middle');txt(svg,x+barWidth/2,y-actual/max*160+18,String(actual),'green','middle');txt(svg,x+barWidth/2,273,`n=${n}`,'small','middle');});txt(svg,12,27,'空心：2n² 上界；绿色：n²+n','small');}else if(s.mode===1){txt(svg,12,32,'n ≥ 1 时','small');txt(svg,w/2,93,'n ≤ n²','big green','middle');txt(svg,w/2,159,'O(n) 是更紧的描述','value','middle');txt(svg,w/2,215,'O(n²) 也成立，但信息更少','small','middle');}else{['确定输入规模 n','选择要数的操作','数重复次数、每次成本','化简常数与低阶项'].forEach((t,i)=>{box(svg,12,16+i*67,w-24,48,i===3?'done':'cell');txt(svg,25,46+i*67,`${i+1}. ${t}`);});}return svg;}
+function renderTable(s){$('table').hidden=chapter!==5;if(chapter!==5){$('table').replaceChildren();return;}const table=document.createElement('table');table.className='growth-table';const cap=document.createElement('caption');cap.textContent='增长函数 f(n) 的模型值 · 不是秒数';table.append(cap);const head=document.createElement('thead');head.innerHTML='<tr><th>类别</th><th>n=4</th><th>n=8</th><th>n=16</th></tr>';table.append(head);const body=document.createElement('tbody');families.forEach((f,i)=>{const row=document.createElement('tr');row.classList.toggle('active',i===s.family);[f[0],...f[2].map(v=>v.toLocaleString())].forEach(v=>{const td=document.createElement('td');td.textContent=v;row.append(td);});body.append(row);});table.append(body);$('table').replaceChildren(table);}
+function render(animate=false){const s=scripts[chapter][index],cfg=chapterData[chapter],w=Math.floor($('stage').getBoundingClientRect().width);motion=1;move=null;rectMoves=[];if(s.kind!=='growth')previousGrowth=null;
+ $('context-title').textContent=cfg.title;$('definition').textContent=cfg.definition;$('code-note').textContent=cfg.note;$('code').replaceChildren(...cfg.code.map((line,i)=>{const span=document.createElement('span');span.className='code-line'+(i+1===s.line?' active':'');span.textContent=line||' ';return span;}));
+ let svg;const renderers={trace:renderTrace,growth:renderGrowth,constant:renderConstant,terms:renderTerms,shares:renderShares,halve:renderHalve,log:renderLog,levels:renderLevels,branches:renderBranches,bound:renderBound};
+ if(s.kind==='table'){$('stage').replaceChildren();}else{svg=renderers[s.kind](w,s,animate);$('stage').replaceChildren(svg);}renderTable(s);
+ $('visual-title').textContent=s.title;$('phase').textContent=`第 ${chapter+1} 段`;$('sentence').textContent=s.sentence;$('detail').textContent=s.detail;
+ $('prev').disabled=index===0;$('next').disabled=index===scripts[chapter].length-1;$('next-chapter').disabled=chapter===chapterData.length-1;$('chapter-end').hidden=index!==scripts[chapter].length-1;
+ $('steps').textContent=`本段 ${index+1} / ${scripts[chapter].length}`;const p=index/(scripts[chapter].length-1)*100;document.querySelector('.progress').setAttribute('aria-valuenow',Math.round(p));document.querySelector('.progress i').style.width=p+'%';
+ document.querySelectorAll('[data-chapter]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.chapter)===chapter)));
+ $('checkpoint').hidden=!(chapter===1&&index===2);if(!$('checkpoint').hidden){$('question').textContent='可选自测：n 从 8 变成 16，全配对比较多少次？';if(!$('answers').children.length)[128,256,64].forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=v+' 次';b.addEventListener('click',()=>{$('feedback').textContent=v===256?'对：16 × 16 = 256，是 64 次的 4 倍。':'16 × 16 = 256 次；两个维度都翻倍，所以乘 4。';});$('answers').append(b);});}
+ updatePlay();schedule();}
+function updatePlay(){$('play').textContent=playing?'暂停':index===scripts[chapter].length-1?'重播本段':'播放';}
+function stop(){playing=false;elapsed=0;last=null;updatePlay();}
+function schedule(){if(raf===null&&(playing||motion<1))raf=requestAnimationFrame(tick);}
+function tick(now){raf=null;const dt=last===null?0:Math.min(now-last,80);last=now;if(motion<1){motion=Math.min(1,motion+dt/900);const t=motion*motion*(3-2*motion);if(move){move.node.setAttribute('cx',move.from.x+(move.to.x-move.from.x)*t);move.node.setAttribute('cy',move.from.y+(move.to.y-move.from.y)*t);if(motion===1)move.node.remove();}rectMoves.forEach(({node,from,to})=>Object.keys(to).forEach(k=>node.setAttribute(k,from[k]+(to[k]-from[k])*t)));}if(playing){elapsed+=dt;if(elapsed>=(chapter===0?2100:4800)){elapsed=0;if(index<scripts[chapter].length-1){index++;if(index===scripts[chapter].length-1)stop();render(true);}else stop();}}schedule();}
+function select(c){stop();chapter=c;index=0;$('feedback').textContent='';render();}
+chapterData.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.dataset.chapter=i;b.textContent=c.label;b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>select(i));$('chapters').append(b);});
+$('play').addEventListener('click',()=>{if(playing){stop();render();return;}if(index===scripts[chapter].length-1){index=0;render();}playing=true;last=null;elapsed=0;updatePlay();schedule();});
+$('prev').addEventListener('click',()=>{stop();index=Math.max(0,index-1);render(true);});$('next').addEventListener('click',()=>{stop();index=Math.min(scripts[chapter].length-1,index+1);render(true);});$('next-chapter').addEventListener('click',()=>select(Math.min(chapterData.length-1,chapter+1)));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();render();}});reduced.addEventListener('change',()=>render());let observedWidth=Math.floor($('stage').getBoundingClientRect().width);new ResizeObserver(()=>{const width=Math.floor($('stage').getBoundingClientRect().width);if(width!==observedWidth){observedWidth=width;render();}}).observe($('stage'));render();
+})();
+</script>
+</body>
+</html>
