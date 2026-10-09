@@ -1,0 +1,146 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer: B
+    evidence: 答对说明学习者能说出被换下的线程的 PC 值保存在它自己的 TCB 里、只有 resident 的那条线程的 register 和 PC 在处理器里；不会的人会以为 core 只有一个 PC、被换下的线程就没有 PC，或以为同进程的线程共用一份处理器状态。
+    explain: 只有正在 core 上跑的那条线程的 register（包括 program counter）真正在处理器里；被换下的线程，它的 program counter、stack pointer 和其余 register 被保存到自己的
+      TCB 里，换回来时再从 TCB 载入。所以 3 条线程里只有 1 条是 resident，另外 2 条是 suspended。同一进程里的线程各有自己的 TCB，不共用处理器状态；program counter 的值是存在 TCB
+      里的，不是存在栈顶上。
+    outcome: 1
+    parts:
+    - concept: os.process.thread
+      level: 2
+      misconception: pc_not_per_thread
+    - concept: os.process.program_counter
+      level: 2
+    - concept: os.process.thread
+      level: 2
+      misconception: threads_share_registers
+    - concept: os.mem.address_space
+      level: 2
+      misconception: pc_in_stack
+  q2:
+    answer: A
+    evidence: 答对说明学习者能说出地址空间四段各放什么，并把一个具体的变量或对象对号入座；不会的人会把运行时创建的大块数据放进 static data、把全局变量和局部变量弄反，或把栈和堆弄反。
+    explain: 文件最外层定义的全局变量 `SESSIONS` 落在 static data；函数体里定义的局部变量 `count`（以及 `big` 这个引用）落在 stack；运行时才用 `list(range(200000))`
+      创建出来的那一大块数据落在 heap；处理器一条条执行的指令本身落在 code。
+    outcome: 2
+    parts:
+    - concept: os.mem.address_space
+      level: 3
+    - concept: os.mem.address_space
+      level: 3
+      misconception: globals_locals_swapped
+    - concept: os.mem.address_space
+      level: 3
+      misconception: stack_heap_swapped
+    - concept: os.mem.address_space
+      level: 3
+      misconception: runtime_data_as_static
+  q3:
+    answer: B
+    evidence: 答对说明学习者能用「进程 = 受保护的地址空间 + 线程」判断进程内的字典挡不住跨进程共享；不会的人会以为不同进程里同名的全局变量是同一份数据，或把问题归到数据库锁、函数作用域上。
+    explain: '`uvicorn --workers 4` 起的是 4 个进程，不是 4 条线程。每个进程有自己受保护的地址空间，模块级的 `SESSIONS` 在每个进程里各有一份：worker 1 把状态写进自己那份，worker
+      3 读的是自己那份（空的），所以同一个对话有时接得上（又轮到 worker 1）、有时接不上。要跨 worker 共享，状态得放进所有进程都能访问的公共存储（比如 SQLite 或 Redis），不能放在进程内的字典里。'
+    outcome: 3
+    parts:
+    - concept: os.process.process
+      level: 4
+      misconception: shared_across_processes
+    - concept: os.process.process
+      level: 4
+    - concept: os.process.process
+      level: 4
+      misconception: db_lock_confusion
+    - concept: os.process.process
+      level: 4
+      misconception: global_var_recycled
+  q4:
+    answer: A
+    evidence: 答对说明学习者能说出同进程的线程共享什么（地址空间里的全局数据）、各自独有什么（自己的栈和 register），并据此判断一块具体数据会不会被另一条线程改到；不会的人会把栈上的局部变量当成共享的，或以为全局字典每条线程各有一份。
+    explain: 同一个进程里的线程共享这个进程的地址空间，所以模块级的 `SESSIONS` 只有一份，两条线程写的是同一个字典（这也是多线程要小心的地方）；而函数里定义的局部变量 `n` 在每条线程自己的栈上，各有一份，互不覆盖。
+    outcome: 4
+    parts:
+    - concept: os.process.multithread
+      level: 3
+    - concept: os.process.multithread
+      level: 3
+      misconception: local_var_shared
+    - concept: os.process.multithread
+      level: 3
+      misconception: all_shared_in_process
+    - concept: os.process.multithread
+      level: 3
+      misconception: globals_per_thread
+  q5:
+    answer: A
+    evidence: 答对说明学习者能说出从 user mode 进 kernel mode 的三条入口各是什么、按谁发起来分，并知道定时器靠中断向量表找处理程序；不会的人会把中断向量表和页表搞混，或把定时器中断当成 exception、以为三个入口都是程序主动发起的。
+    explain: 这张表叫中断向量表（interrupt vector），它把中断号映射到处理程序的入口，处理器靠它找对地方。进内核的三条入口按「谁发起」分：程序主动请求内核服务的 system call、外部设备或定时器送来的 interrupt、正在执行的指令自己惹出的
+      exception（比如除以零、非法指令）。定时器是外部事件，属于 interrupt 而不是 exception；页表管的是地址翻译，和找中断处理程序是两件事。
+    outcome: 5
+    parts:
+    - concept: os.process.interrupt_vector
+      level: 3
+    - concept: os.process.interrupt_vector
+      level: 3
+      misconception: ivt_is_page_table
+    - concept: os.process.dual_mode
+      level: 3
+      misconception: all_entries_program_initiated
+    - concept: os.process.dual_mode
+      level: 3
+      misconception: timer_is_exception
+  q6:
+    answer: B
+    evidence: 答对说明学习者能在别人写的切换步骤里看出「先保存再载入」这个顺序不能反；不会的人会把 TCB 和页表搞混、以为 register 一直在 core 里，或看不出先载入会冲掉旧线程还没保存的状态。
+    explain: 正确的顺序是：定时器中断把处理器带回 kernel mode 之后，内核先把当前线程 A 的 register 存进 A 的 TCB，再载入线程 B 的 TCB 里的 register，然后 return to user
+      让 B 接着跑。反过来先载入 B 的 register，会把还没保存的 A 的状态冲掉——所以第 3、4 步反了。另外，register 是存在 TCB 里的，不是存进页表；return to user 之前一定要把 B 的 register
+      载入。
+    outcome: 5
+    parts:
+    - concept: os.process.dual_mode
+      level: 4
+      misconception: user_handles_interrupt
+    - concept: os.process.process_switch
+      level: 4
+    - concept: os.process.process_switch
+      level: 4
+      misconception: register_to_page_table
+    - concept: os.process.process_switch
+      level: 4
+      misconception: no_register_reload
+  q7:
+    answer: B
+    evidence: 答对说明学习者能说出 PCB 与 TCB 的关系：PCB 描述进程、TCB 描述线程，同进程的线程共享地址空间但各有自己的 TCB；不会的人会以为一条线程一个 PCB，或以为同进程的线程共用一个 TCB。
+    explain: 内核里 PCB 和进程一对一：PCB 记这个进程的信息（比如它那块受保护的地址空间）；线程由 TCB 表示，一条线程一个 TCB，里面放这条线程的 register、program counter 等。3 条线程共享进程的地址空间，但各有自己的
+      TCB。PCB 在进程被创建时就存在，不是第一次被换下 core 才建的。
+    outcome: 5
+    parts:
+    - concept: os.process.pcb
+      level: 2
+      misconception: pcb_per_thread
+    - concept: os.process.pcb
+      level: 2
+    - concept: os.process.pcb
+      level: 2
+      misconception: shared_tcb
+    - concept: os.process.pcb
+      level: 2
+      misconception: pcb_created_on_first_switch
+  q8:
+    evidence: 答对说明学习者能解释一台只有 1 个 core 的机器为什么看起来在同时跑很多线程；不会的人会以为 core 真的在并行执行多条线程，或说不出状态是被存进 TCB 再换回来的。
+    explain: 一个 core 同一时刻只能执行一条线程的指令，其他线程的 register 和 program counter 存在各自的 TCB 里，处于 suspended 状态。内核给每条线程一小段时间片，时间一到就来一次 context
+      switch：保存当前线程的状态进它的 TCB，再载入下一条线程的 TCB 里的状态。切换快、时间片短，所以从人的角度看，120 条线程像是在同时跑——这就是按时间复用硬件。
+    outcome: 1
+    parts:
+    - concept: os.process.thread
+      level: 2
+    - concept: os.process.time_multiplexing
+      level: 2
+    - concept: os.process.tcb
+      level: 2
+    rubric:
+    - 指出 core 同一时刻只能执行一条线程的指令，其他线程都是被换下去的（0.3）
+    - 指出内核给每条线程一小段时间片，到点就换下一条，让它们轮流用 core——这就是按时间复用（0.3）
+    - 指出被换下的线程把 register（包括 program counter）保存进它自己的 TCB，换回来时再载入——这就是一次 context switch（0.4）

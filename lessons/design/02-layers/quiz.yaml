@@ -1,0 +1,110 @@
+schema_version: 1
+unit: design-02-layers
+title: 分层、端口与依赖注入：单元题
+source: design-02-layers 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: design.arch.layered-architecture
+  level: 1
+  prompt: "下面这段是 nanoteacher 里的一个函数（只贴了关键几行）：\n\n```python\n# nanoteacher/app/teacher.py\nimport sqlite3\n\ndef build_teacher_context(student_id:\
+    \ str) -> dict:\n    conn = sqlite3.connect(\"nanoteacher.db\")\n    rows = conn.execute(\n        \"SELECT front, back\
+    \ FROM cards WHERE student_id = ?\", (student_id,)\n    ).fetchall()\n    cards = [{\"front\": f, \"back\": b} for f,\
+    \ b in rows]\n    prompt = \"你是耐心的一对一老师。\"\n    return {\"prompt\": prompt, \"cards\": cards}\n```\n\n按**分层架构（layered\
+    \ architecture，把界面、业务规则、数据存取分开，各有各的职责）**的说法，下面哪一句是对的？"
+  options:
+  - 只要函数最后返回的是 dict，就说明分层是对的。
+  - '`build_teacher_context` 属于界面层，它不该知道提示词长什么样。'
+  - 这个函数在做业务（拼提示词），却自己 `import sqlite3`、自己连库写 SQL：业务层知道了数据存取的细节，依赖方向不对。
+  - 这里没有界面层（没有网页、没有按钮），所以谈不上违反分层。
+- id: q2
+  checker: choice
+  concept: design.arch.abstraction
+  level: 2
+  prompt: "「把 AI 生成的课程草稿发布到发布目录」这个功能，有两版写法。\n\n**版本 A**\n\n```python\nfrom pathlib import Path\nimport shutil\n\ndef publish(course_id:\
+    \ str) -> None:\n    src = Path(\"drafts\") / course_id\n    dst = Path(\"published\") / course_id\n    for f in src.glob(\"\
+    *.json\"):\n        text = f.read_text(encoding=\"utf-8\")\n        if \"答案\" in text:\n            shutil.copy(f, dst\
+    \ / f.name)\n        elif (dst / f.name).exists():\n            (dst / f.name).unlink()\n```\n\n**版本 B**\n\n```python\n\
+    def plan_publish(drafts: dict[str, str], published: dict[str, str]) -> list[tuple]:\n    \"\"\"drafts / published 都是「文件名\
+    \ -> 文件内容」。只返回要做的动作。\"\"\"\n    actions = []\n    for name, text in drafts.items():\n        if name not in published\
+    \ or published[name] != text:\n            actions.append((\"WRITE\", name))\n    for name in published:\n        if name\
+    \ not in drafts:\n            actions.append((\"DELETE\", name))\n    return actions\n\n# 走目录、读文件、真的写/删文件，都放在 plan_publish\
+    \ 外面\n```\n\n哪一版的**耦合（coupling，一处改动会牵动多少别的地方）**更低，为什么？"
+  options:
+  - 版本 A 更低：它一个函数就把事情全做完了，调用方什么都不需要知道。
+  - 版本 B 更低：`plan_publish` 只吃两个「文件名 -> 内容」的字典，不认识目录和文件系统，也不知道动作最后由谁真的执行——这些细节被这层抽象挡在了外面。
+  - 两版一样低：它们做的事完全相同。
+  - 版本 B 更低，因为它代码更短、函数更少。
+- id: q3
+  checker: fill
+  concept: design.arch.domain-model
+  level: 1
+  prompt: "nanoteacher 早期代码里有这么几行：\n\n```python\nteacher_id = \"default\"      # 全站唯一的那个老师\nstudent = {\"id\": \"s-1\", \"\
+    name\": \"小明\", \"level\": 3}\n\nif student[\"level\"] == 3:\n    send_advanced_practice(student[\"id\"])\n```\n\n两个空各填一个本单元的词（中文或英文都可以）：\n\
+    \n1. `\"default\"`、`3` 这类「直接写死在代码里、拿一个普通数据值来表达业务概念（默认老师、最高等级）」——本单元的叫法是 ______。\n2. 把 `{\"id\": \"s-1\", \"name\": \"\
+    小明\", \"level\": 3}` 这种散装 dict 换成有名字、有类型、带行为的对象，这一整套「用对象把业务概念表达出来」的东西，本单元叫 ______。"
+- id: q4
+  checker: choice
+  concept: design.arch.dip
+  level: 3
+  prompt: "nanoteacher 要加一条业务规则：「今天学生一张卡都没复习过，就该提醒他」。两版写法只差**依赖箭头的方向**。\n\n**版本 1**\n\n```python\n# app/daily_check.py\nfrom\
+    \ adapters.sqlite_repo import SqliteRepo\n\ndef needs_reminder(student_id: str) -> bool:\n    repo = SqliteRepo(\"nanoteacher.db\"\
+    )\n    return repo.reviews_today(student_id) == 0\n```\n\n**版本 2**\n\n```python\n# domain/ports.py\ndef needs_reminder(log:\
+    \ ReviewLog, student_id: str) -> bool:\n    return log.reviews_today(student_id) == 0\n\n# adapters/sqlite_repo.py\nfrom\
+    \ domain.ports import ReviewLog\n\nclass SqliteRepo(ReviewLog):\n    ...   # 真的去连 SQLite\n```\n\n（**端口 port**：由高层这一侧定义的接口，只写它自己需要的方法；**适配器\
+    \ adapter**：实现这个接口、把外部世界接上来的代码。`ReviewLog` 是端口，`SqliteRepo` 是适配器。）\n\n只看依赖箭头的方向，下面哪一句对？"
+  options:
+  - 版本 1 的依赖方向是对的：业务在 `app`、实现在 `adapters`，箭头从上往下，本来就该这样。
+  - 两版都对：它们都用函数包起来了，函数就是抽象。
+  - 版本 2 的依赖方向是对的：`ReviewLog` 定义在业务这一侧（高层需要什么就定义什么），`SqliteRepo` 反过来依赖这个接口来实现它，箭头都指向抽象。
+  - 版本 2 是错的：`adapters` 里 `from domain.ports import ReviewLog` 说明适配器反过来依赖高层，这是恶性循环。
+- id: q5
+  checker: choice
+  concept: design.testing.fake
+  level: 2
+  prompt: 'studykit 练习场里有一段业务代码 `record_review`，它只知道 repo 这个端口的两个方法。`tests/unit` 给它一个 **fake**（测试替身：数据只放在内存里的一种实现），`tests/integration`
+    给它一个**真 SQLite** 的 repo（数据写进文件）。CLI 也用它：`python -m studykit.entrypoints.cli --store memory ...` 和 `--store sqlite ...`
+    分别选这两种实现。
+
+
+    把这两组测试和 CLI 放在一起看，下面哪一句对？'
+  options:
+  - fake 那组测试跑得更快，所以它比真 SQLite 那组更能证明 SQL 写得对。
+  - 两组喂给业务代码的是同一个端口、同样的方法调用，差的只是数据放在哪：fake 放内存，进程一结束就没了；SQLite 落到文件，换一个进程（比如第二天用 CLI 读）还能读回来。
+  - 用 `--store sqlite` 存进去的会话，再用 `--store memory show` 也能读出来，因为 CLI 会去文件里找。
+  - 有了 fake 那组单元测试，就不需要真 SQLite 的集成测试了，反正跑的是同一段业务代码。
+- id: q6
+  checker: choice
+  concept: design.service.service-layer
+  level: 3
+  prompt: "下面是一个 FastAPI 端点，功能是「往一次复习会话里记一张卡片」：\n\n```python\n@app.post(\"/students/{student_id}/reviews\")\ndef add_review(student_id:\
+    \ str, body: dict):\n    conn = sqlite3.connect(\"nanoteacher.db\")\n    row = conn.execute(\n        \"SELECT id FROM\
+    \ students WHERE id = ?\", (student_id,)\n    ).fetchone()\n    if row is None:\n        raise HTTPException(404, \"student\
+    \ not found\")\n    card_id = body[\"card_id\"]\n    done = conn.execute(\n        \"SELECT 1 FROM reviews WHERE student_id\
+    \ = ? AND card_id = ?\",\n        (student_id, card_id),\n    ).fetchone()\n    if done:\n        raise HTTPException(409,\
+    \ \"already reviewed\")\n    conn.execute(\n        \"INSERT INTO reviews (student_id, card_id) VALUES (?, ?)\",\n   \
+    \     (student_id, card_id),\n    )\n    conn.commit()\n    return {\"ok\": True}\n```\n\n按这一节的分工（web 的事在入口、一次用例的编排在服务层、业务规则在领域模型、存取在适配器），哪一句说得对？"
+  options:
+  - 全留在这个端点里最好：一个函数从头做到尾，读起来顺。
+  - 把 `sqlite3.connect` 搬到服务层就行，其余不用动。
+  - '`HTTPException`、状态码、解析 `body` 是 web 的事，留在入口；「先查学生、再查重复、再写入」是服务层的一次用例；「同一张卡在一次会话里只能记一次」这条规则该住在领域模型里；SQL 和连接该搬进适配器里的 repository。'
+  - 把业务规则搬到入口就好，入口离用户最近，改起来最快。
+- id: q7
+  checker: code
+  concept: design.service.service-layer
+  level: 3
+  prompt: '写一个服务层里的用例函数 `record_review`：用**端口** `repo`（传进来的依赖，不是自己造的）把一张卡片记进一次复习会话。
+
+
+    要求写在 `code/ex7.py` 的 docstring 里，按 docstring 实现即可。'
+  file: code/ex7.py
+- id: q8
+  checker: short
+  concept: design.arch.dependency
+  level: 4
+  kind: project
+  prompt: "这是 nanoteacher 里 AI 写的一个函数，你正在 review 这个改动：\n\n```python\n# nanoteacher/app/agent.py\nimport sqlite3\nfrom nanoteacher.adapters.llm\
+    \ import OpenAICompatibleLLM\n\ndef answer(student_id: str, question: str) -> str:\n    conn = sqlite3.connect(\"nanoteacher.db\"\
+    )\n    rows = conn.execute(\n        \"SELECT front, back FROM cards WHERE student_id = ?\", (student_id,)\n    ).fetchall()\n\
+    \    context = \"\\n\".join(f\"Q: {f}\\nA: {b}\" for f, b in rows)\n    llm = OpenAICompatibleLLM(api_key=\"sk-real-key-hardcoded\"\
+    )\n    return llm.chat(f\"{context}\\n\\n学生问：{question}\")\n```\n\n按这个单元学的分层、端口与依赖注入，写下你会在 review 里提的**两条**意见。每条要说清：**违反了哪一条**、**应该怎么改**（改完以后依赖箭头指向哪一侧）。不用写代码，说清改法就行。"

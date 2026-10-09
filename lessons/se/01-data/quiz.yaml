@@ -1,0 +1,133 @@
+schema_version: 1
+unit: se-01-data
+title: se-01-data 单元题：实体与主键、按访问模式做取舍、唯一的数据源
+source: se-01-data 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: se.data.file-based-store
+  level: 2
+  prompt: 'nanoteacher 现在把数据放在几份应用自己读写的文件里（`MEMORY.md`、`progress.json` 等），由 `server.py` 里的函数直接打开文件读、改完再写回。
+
+
+    DBMS（database management system，数据库管理系统）是夹在应用和数据之间、替应用管数据的那层软件。
+
+
+    下面哪些现象属于「把一堆文件当数据库」会踩的坑，也就是本来该由 DBMS 替你解决的事？**选出所有符合的。**'
+  options:
+  - 想回答「上周学习时长超过 30 分钟的记录有哪些」，就得在应用里自己写一段代码，把相关文件逐个打开、解析格式、再过滤一遍
+  - 同一条学生偏好既写在 `MEMORY.md` 里、又写在 `GLOBAL_MEMORY.md` 里，改了其中一处、忘了另一处，两边说法就不一样了
+  - 两个请求同时要往同一份文件里追加一条记忆，两边各自读完、改完再写回，后写的那份把先写的那条盖掉了
+  - 应用启动时要读 `.env` 里的模型 API key，才能连上模型服务
+  multi: true
+- id: q2
+  checker: choice
+  concept: se.data.access-pattern
+  level: 3
+  prompt: 'nanoteacher 要把记忆改成一张表 `memory_entry`，列有 `id`（主键）、`topic_id`（属于哪个话题）、`scope`、`created_at`、`text`。话题的名字存在另一张表 `topics`
+    里。
+
+
+    现在有两个决定：
+
+
+    ① 要不要在 `memory_entry` 里再存一列 `topic_name`（从 `topics` 复制过来），好让「话题记忆页」显示时不用去 join `topics`？
+
+    已知：话题记忆页每天被打开很多次；写入 `memory_entry` 的次数很少；一条记忆写下之后就不再改；话题改名偶尔发生（每个话题一两次），改名后旧记忆行里复制来的 `topic_name` 不会跟着变。
+
+
+    ② 这张表以后会大到一台机器放不下，要分片（sharding：把一张表按某一列的值切成几份、分别放到不同机器上）。最常跑的查询是「取某个话题下最新的 20 条记忆」。
+
+
+    下面哪个组合里，两处判断都成立、理由也正好接在起决定作用的那个因素上？'
+  options:
+  - ① 存 `topic_name`：读取次数远多于写入、记忆写下就不再改，为省掉一次 join 而接受「改名后旧记忆里还是旧名字」这个代价，是划算的；② 按 `topic_id` 分片：最常跑的查询都指定了话题，同一个话题的行落在同一份上，查询只打一份
+  - ① 存 `topic_name`：把名字复制一份能让表更小、省磁盘空间；② 按 `id` 分片：它是主键，分布最均匀
+  - ① 不存 `topic_name`：只要同一份事实存在两处，早晚会对不上，所以任何重复数据都不该保留；② 按 `topic_id` 分片
+  - ① 不存 `topic_name`：话题以后会改名，改完两处名字就不一样了；② 按 `created_at` 分片：查询要按时间取最新的 20 条，按时间分片正好把数据切成多个时间段
+- id: q3
+  checker: fill
+  concept: se.rel.index
+  level: 2
+  prompt: '记忆条目现在在一张表 `memory_entry` 里，每行一条：
+
+
+    | 列 | 含义 |
+
+    |---|---|
+
+    | `id` | 这条记忆条目自己的主键 |
+
+    | `topic_id` | 它属于哪个话题 |
+
+    | `scope` | `global` 或 `topic` |
+
+    | `created_at` | 这条记忆写下的时间 |
+
+    | `text` | 一句话 |
+
+
+    现在最常跑的查询是「取某个话题下最新的 20 条记忆条目」。要为这条查询建一个 index（索引：让 DBMS 不必把整张表从头扫到尾、能直接定位到要的那批行的额外结构）。
+
+
+    这个 index 里应该出现哪些列、按什么顺序排？用逗号隔开写成 `列名, 列名` 的样子，填进下面这个空：
+
+
+    ____'
+- id: q4
+  checker: fill
+  concept: se.stream.derived-data
+  level: 1
+  prompt: 'nanoteacher 现在把记忆写进 `MEMORY.md`、`GLOBAL_MEMORY.md`、`TOPIC_MEMORY.md` 三份文件，`server.py` 里的函数各自往里面写。三份文件装的是同一批事实，只是组织方式不同；没有哪一份是唯一的数据源。
+
+
+    课程里给这类东西起了个名字：它本身不提供别处没有的新信息，删掉它也不丢信息，随时能从别的地方重新算出来、重新导出。这类数据叫 ____（写中文术语；写对应的英文术语也算对）。
+
+
+    （这里要的是最一般的那类数据的名字；物化视图只是其中一种具体做法。）'
+- id: q5
+  checker: choice
+  concept: se.data.source-of-truth
+  level: 2
+  prompt: '「学生当前在不在带学中」这一个事实，会被三处用到：前端页面显示、后端每次请求时判断该走哪条分支、每周报表统计带学时长。
+
+
+    下面四种做法，哪一种符合「唯一的数据源（source of truth）」？'
+  options:
+  - 只在后端状态变化时把状态写进一处（`progress.json` 里的 `state` 字段）；前端显示、后端判断、报表统计都读这一处，谁都不另外算、不另外存
+  - 后端把状态写进 `progress.json`，前端同时从最近一条 websocket 消息里推出状态：两边各自算一份，只要打开页面时看到的是一致的，就没问题
+  - 后端存一份、前端在 localStorage 里也存一份，再加一个定时任务每 5 分钟把两边对一遍、不一致就改回来，保证两边一致
+  - 不存状态：后端需要时从最近一条学习记录里算出来，前端需要时也自己从消息里算一遍
+- id: q6
+  checker: short
+  concept: se.data.source-of-truth
+  level: 4
+  kind: bug
+  prompt: "`server.py` 里现在这样记一条记忆：\n\n```python\ndef add_memory(topic_id, text):\n    entry = {\"topic_id\": topic_id, \"\
+    text\": text, \"created_at\": now()}\n    append_line(\"MEMORY.md\", json.dumps(entry))             # 全部记忆\n    append_line(\"\
+    TOPIC_MEMORY.md\", json.dumps(entry))       # 按话题分的记忆\n    if topic_id is None:\n        append_line(\"GLOBAL_MEMORY.md\"\
+    , json.dumps(entry))  # 全局记忆\n```\n\n这份代码在「数据存在哪、谁是源」上有什么问题？按「唯一的数据源 + 派生数据」来改，你会怎么改？用 3–5 句话写清楚。"
+- id: q7
+  checker: code
+  concept: se.stream.derived-data
+  level: 3
+  kind: project
+  prompt: '唯一的数据源是一张 `memory_entry` 表：每行一条记忆，`scope` 一列标明它是全局的（`global`）、还是属于某个话题的（`topic`）。`MEMORY.md`、`GLOBAL_MEMORY.md`、`TOPIC_MEMORY.md`
+    三份文件都不再被直接写入了，它们改成从这张表重建出来的派生数据。
+
+
+    在 `code/ex1.py` 里实现 `build_memory_files(entries)`：把表的内容（`entries`）变成三份文件各自的内容。每份文件长什么样写在 docstring 里，测试也在检查这些格式。'
+  file: code/ex1.py
+- id: q8
+  checker: choice
+  concept: se.data.entity
+  level: 3
+  prompt: '需求：学生可以建「学习计划」（plan），计划有名字（以后可以改）；一个计划下面可以安排多个「学习任务」（task），任务是计划里的第几个、标题是什么；学生每完成一次任务，就记一条「学习记录」（learning_record），记下这次是什么时候完成的、花了多久。一条学习记录只属于一个任务。
+
+
+    下面哪种 entity 列表和主键选法都站得住？'
+  options:
+  - plan（主键是自增 `id`）、task（主键是自增 `id`）、learning_record（主键是自增 `id`）；learning_record 用一个指向 task 的列说明它属于哪个任务
+  - plan（主键是计划名字）、task（主键是自增 `id`）、learning_record（主键是自增 `id`）
+  - plan（主键是自增 `id`）、task（主键是「所属 plan 的 id + 它在计划里排第几」）、learning_record（主键是自增 `id`）
+  - plan（主键是自增 `id`）、task（主键是自增 `id`），不单独建 learning_record：每次完成就把它拼成一段文字追加到 task 的某一列里

@@ -1009,3 +1009,246 @@ nodes:
       standard_library_import_counts_as_edge:
         desc: 把 `import json` 这种标准库的 import 也算成项目内部的依赖边，以为底层模块连标准库都不许 import
         by: 20261002-234415-prog-04-modules-q-r2
+  prog.data.list:
+    title: list（列表）
+    desc: Python 内置的 sequence 类型：一串元素按位置排好，可用下标读写、按需增删。
+    kind: concept
+  prog.data.list-method:
+    title: list 的方法（append / insert / remove / pop / sort 等）
+    desc: 通过点表达式绑在某个 list 对象上、由它调用的函数，要么就地改这个 list，要么返回它的某项信息。
+    kind: term
+    requires:
+    - id: prog.data.list
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    - id: prog.oop.bound-method
+      kind: helpful
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      dict_value_is_readonly:
+        desc: 以为从 dict 里取出来的那个 list 是副本或者只读的，不能直接调 append 改它
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.data.tuple:
+    title: tuple（元组）
+    desc: Python 内置的 immutable（不可变）sequence：元素用逗号分隔，建好后不能改。
+    kind: concept
+    requires:
+    - id: prog.data.list
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      tuple_assign_silently_ignored:
+        desc: 以为给 tuple 的某个位置赋值不会报错、只是不生效
+        by: 20261006-173213-prog-05-data-q-r1
+      tuple_element_assignable:
+        desc: 以为 tuple 只是「不能加元素、不能删元素」，里面已有的位置还能重新赋值
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.data.set:
+    title: set（集合）
+    desc: Python 内置的容器类型：一组不重复、无序的元素，用来做成员测试和去重。
+    kind: concept
+    requires:
+    - id: prog.data.list
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    - id: prog.data.dict
+      kind: helpful
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      list_restores_original_order:
+        desc: 以为 list() 能把 set 里的元素按它们在原 list 里的先后排回来
+        by: 20261006-173213-prog-05-data-q-r1
+      list_set_keeps_order:
+        desc: 以为 list(set(xs)) 会保留 xs 原来的顺序、只是去个重
+        by: 20261006-173213-prog-05-data-q-r1
+      set_preserves_order:
+        desc: 以为 set 自己会按元素加进去的顺序保存它们
+        by: 20261006-173213-prog-05-data-q-r1
+      sorted_recovers_order:
+        desc: 以为 sorted(set(xs)) 得到的是 xs 里第一次出现的那个顺序
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.data.membership-and-identity:
+    title: 成员测试 in / not in
+    desc: 判断一个值在不在某个容器里的运算符，结果是 True 或 False。
+    kind: term
+    requires:
+    - id: prog.data.set
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+  prog.data.set-operation:
+    title: 集合运算（|、&、-、^）
+    desc: 对两个 set 求并集、交集、差集、对称差的运算符。
+    kind: term
+    requires:
+    - id: prog.data.set
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+  prog.data.looping-techniques:
+    title: 遍历技巧（items()、enumerate()、zip()、reversed()、sorted()）
+    desc: 让 for 循环一次拿到 key 和 value、下标和值，或把多个 sequence 配对的写法。
+    kind: skill
+    requires:
+    - id: prog.data.dict
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      enumerate_starts_at_one:
+        desc: 以为 enumerate 从 1 开始数，第一个元素的下标是 1
+        by: 20261006-173213-prog-05-data-q-r1
+      items_prints_tuple:
+        desc: 以为 for k, v in d.items() 里 print(k, v) 会打印成一个带括号的元组
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.data.sequence-unpacking:
+    title: tuple packing 与 sequence unpacking
+    desc: 把逗号分隔的值合成一个 tuple，以及把 sequence 的元素拆到同样多的名字里。
+    kind: concept
+    requires:
+    - id: prog.data.tuple
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+  prog.data.dict-keyerror:
+    title: KeyError 与 get()
+    desc: 用 d[key] 取不存在的 key 会抛 KeyError；get() 返回 None 或默认值，不抛错。
+    kind: term
+    requires:
+    - id: prog.data.dict
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      get_raises_keyerror:
+        desc: 以为 d.get(k) 和 d[k] 一样，key 不存在时会抛 KeyError
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.data.list-comprehension:
+    title: list comprehension（列表推导式）
+    desc: 一对方括号里的表达式加 for/if 子句，求值出一个新 list。
+    kind: concept
+    requires:
+    - id: prog.data.list
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      comprehension_dedupes:
+        desc: 以为 [ ... for ... ] 这种写法会顺便把重复的值去掉
+        by: 20261006-173213-prog-05-data-q-r1
+      comprehension_is_dict:
+        desc: 把 [k for ...] 这种 list comprehension 当成会产出 dict 的写法
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.perf.order-of-growth:
+    title: order of growth（增长阶）
+    desc: 把过程的资源需求按「随输入规模怎么增长」归类。
+    kind: concept
+    misconceptions:
+      n_is_key_length:
+        desc: 以为复杂度里的 n 说的是 key 或者字符串的长度，而不是元素的个数
+        by: 20261006-173213-prog-05-data-q-r1
+      nested_loop_is_linear:
+        desc: 以为 for 里套一层「在 list 里找」，整体还是 O(n)
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.perf.growth-rules:
+    title: 增长阶的化简规则
+    desc: 常数因子和对数的底不写、只留最高阶项（低阶项丢掉）、嵌套相乘。
+    kind: concept
+    requires:
+    - id: prog.perf.order-of-growth
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+  prog.perf.growth-categories:
+    title: 常见增长类别（O(1)、O(log n)、O(n)、O(n log n)、O(n²)、O(2^n)）
+    desc: 化简之后大多数过程落入的几类、从快到慢的增长形状。
+    kind: concept
+    requires:
+    - id: prog.perf.order-of-growth
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+  prog.perf.big-o:
+    title: Big-O 记号与操作复杂度表
+    desc: 用 O(f(n)) 表示一个操作的运行时间不超过 f(n) 这个量级；复杂度表用它列出内置类型每个操作要多少步。
+    kind: concept
+    requires:
+    - id: prog.perf.growth-categories
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    - id: prog.perf.growth-rules
+      kind: helpful
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      append_is_the_expensive_line:
+        desc: 把最贵的那句算到 result.append 头上，没看出贵的是在 list 里做 in
+        by: 20261006-173213-prog-05-data-q-r1
+      n_is_absolute_count:
+        desc: 以为 O(1) / O(n) 说的是元素个数的绝对多少，而不是随 n 增长时步数的涨法
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.perf.list-as-array:
+    title: list 内部是数组（array）
+    desc: CPython 把 list 存成一块连续的数组，开销来自扩容搬家、以及在开头附近增删时挪动后面的元素。
+    kind: concept
+    requires:
+    - id: prog.data.list
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    - id: prog.perf.big-o
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      insert_at_front_is_constant:
+        desc: 以为往 list 最前面插一个元素和 append 一样快，忘了后面所有元素都要整体往后挪一格
+        by: 20261006-173213-prog-05-data-q-r1
+      list_in_is_constant:
+        desc: 以为在 list 里判断一个值在不在和 set 一样是平均 O(1)
+        by: 20261006-173213-prog-05-data-q-r1
+      list_index_is_linear:
+        desc: 以为按下标取 l[0] 要一个元素一个元素数过去，是 O(n)
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.perf.hash-table:
+    title: dict 与 set 内部是哈希表（hash table）
+    desc: 用 key 的 hash 值算出位置，所以按 key 取值、插入、删除平均是常数时间。
+    kind: concept
+    requires:
+    - id: prog.data.dict
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    - id: prog.data.set
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    - id: prog.perf.big-o
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      set_in_is_linear:
+        desc: 以为在 set 里判断一个值在不在要遍历整个 set，是 O(n)
+        by: 20261006-173213-prog-05-data-q-r1
+      tuple_is_faster_lookup:
+        desc: 以为把 list 换成 tuple 就能让成员测试变快
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.perf.amortized:
+    title: amortized（摊销）
+    desc: 单次操作偶尔很贵（底层存储扩容时是 O(n)），这份开销分摊到许多次操作上平均是常数。
+    kind: concept
+    requires:
+    - id: prog.perf.list-as-array
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+  prog.perf.worst-vs-average:
+    title: 平均情况与最坏情况（average / worst case）
+    desc: 复杂度表把平均情况和最坏情况分开列，因为两者说的不是同一个数。
+    kind: concept
+    requires:
+    - id: prog.perf.hash-table
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+    misconceptions:
+      worst_case_is_sorting:
+        desc: 以为 dict 查 key 的最坏情况来自「要把所有 key 排一遍序」
+        by: 20261006-173213-prog-05-data-q-r1
+  prog.shell.cat-write:
+    title: 用 cat > 文件 写一个新文件
+    desc: cat 不带文件名时读你敲进去的内容，> 把它写进文件，Ctrl-D 结束输入。
+    kind: skill
+    requires:
+    - id: prog.shell.redirect
+      kind: required
+      by: 20261005-120132-prog-05-data-r2
+  prog.perf.measure-time:
+    title: 用 time.time() 量一段代码的耗时
+    desc: 在代码前后各读一次 time.time()，两次相减就是这段代码用了多少秒。
+    kind: skill

@@ -1,0 +1,117 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer:
+    - A
+    - B
+    - C
+    explain: A、B、C 都是「把一堆文件当数据库」的坑，也正是 DBMS 本来替你解决的事：A 是「扫描文件找记录」（每次换个问题都要在应用里重写一遍扫描和过滤）；B 是同一份事实存在两处（重复数据，没有唯一的数据源）；C 是并发写没有保护（两个请求各自读—改—写，后写的覆盖先写的）。D
+      不是坑：`API key` 是应用启动时的配置，本来就该由应用自己从配置文件里读，它不是在存业务数据。
+    parts:
+    - concept: se.data.dbms
+      misconception: app_level_scan_is_fine
+    - concept: se.data.source-of-truth
+      misconception: two_sources_fine
+    - concept: se.data.file-based-store
+      misconception: concurrent_write_is_rare
+    - concept: se.data.dbms
+      misconception: config_read_counts_as_pitfall
+  q2:
+    answer: A
+    explain: 起决定作用最多、最该拿来解释每一个 schema 决定的因素是访问模式。① 这条读多、写少、而且记录写下就不再改，所以为了省掉 join 而多存一列 `topic_name`（反规范化）是划算的，代价是改名后旧记录里是旧名字（低频、可接受）。②
+      分片键要照顾最常跑的那条查询：查询每次都知道话题，按 `topic_id` 分片就让同一个话题的行落在一起，查一次只打一份；按 `id` 分片会把同一个话题的记录打散到所有机器上；按 `created_at` 分片，取「某话题最新
+      20 条」照样要打所有分片。C 的 ② 对、① 错，整组判断就不成立；「早晚会不一致」不是判断标准，改名频率和读取频率才是。
+    parts:
+    - concept: se.data.access-pattern
+    - concept: se.data.denormalization
+      misconception: denorm_saves_space_and_shard_by_pk
+    - concept: se.data.denormalization
+      misconception: duplication_always_wrong
+    - concept: se.data.sharding
+      misconception: shard_by_query_sort_column
+  q3:
+    blanks:
+    - - topic_id, created_at
+      - topic_id,created_at
+      - topic_id , created_at
+      - topic_id, created_at desc
+      - topic_id,created_at desc
+      - memory_entry(topic_id, created_at)
+    explain: 查询先按 `topic_id` 把范围缩到一个话题的记录，再在这批记录里按 `created_at` 取最新的 20 条，所以 index 的列顺序是 `topic_id, created_at`。顺序写反（`created_at,
+      topic_id`）时，DBMS 就没法先按话题定位；只写 `topic_id` 也能定位到话题，但取最新 20 条还得把那批记录全部排序；把 `id`、`scope` 也塞进去只会让索引更胖，对这条查询没有帮助。
+    parts:
+    - concept: se.rel.index
+      misconception: index_column_order_doesnt_matter
+  q4:
+    blanks:
+    - - 派生数据
+      - derived data
+      - 派生
+      - derived
+    explain: 这类数据叫派生数据（derived data）：信息全部来自别处（源 / source of truth），删掉不丢信息，随时可以从源重新算出来、重新导出。三份记忆文件、按话题聚合的报表、物化视图都是派生数据，只是具体的做法不同。判据不是「它长什么样」，而是「删掉它会不会丢信息、能不能从源重建」。
+    parts:
+    - concept: se.stream.derived-data
+      misconception: derived_is_duplicate_copy
+  q5:
+    answer: A
+    explain: 唯一的数据源指的是：这个事实只在一个地方被写下来，其他地方需要它时都从这里读、或者从这里派生。A 符合。B 是同一个事实两边各算一份，此刻碰巧一致不等于不会分叉（一次消息丢失、一次重连就会不一致）。C 多了一个对账任务也还是两份数据，对账只是把不一致推迟发现，撤销不了「谁说了算」这个问题。D
+      看着「没存」，但后端和前端各推一遍，仍然是两个独立的判断，没有哪一处是权威的。
+    parts:
+    - concept: se.data.source-of-truth
+    - concept: se.data.source-of-truth
+      misconception: two_sources_fine
+    - concept: se.data.source-of-truth
+      misconception: reconciliation_replaces_single_source
+    - concept: se.data.source-of-truth
+      misconception: derived_twice_needs_no_source
+  q6:
+    explain: '参考回答：这段代码把同一条记忆写进了最多三份文件——`MEMORY.md`、`TOPIC_MEMORY.md`、`GLOBAL_MEMORY.md`，三处都是「源」，等于没有唯一的数据源。一次 append 失败或进程中途崩掉，就会出现「`MEMORY.md`
+      里有、`TOPIC_MEMORY.md` 里没有」这种不一致，而且没有任何一处是权威的，修复时不知道该信谁。
+
+
+      改造的方向是：让一条记忆只写一次、只写进一个地方，这一个地方就是唯一的数据源；其余几份文件都改成从它重建出来的派生数据（derived data，删掉也不丢信息、随时能从源重新算出来的数据）。具体选哪一种都行，比如：
+
+
+      - 存进一张 `memory_entry` 表（每行一条，用 `scope` 列、或者用 `topic_id` 是否为 NULL 来区分全局还是话题）当唯一的数据源；`GLOBAL_MEMORY.md`、`TOPIC_MEMORY.md`
+      都改成从表里导出的派生文件。
+
+      - 或者就地保留 `MEMORY.md` 当唯一的数据源（每行带 `topic_id`，全局记忆那行的 `topic_id` 为空）；`GLOBAL_MEMORY.md`/`TOPIC_MEMORY.md` 不再被单独 append，而是从
+      `MEMORY.md` 里按 `topic_id` 过滤重建出来。
+
+
+      两种都算对：判据是「只有一处被写、其余删掉都能从这一处重建」，而不是必须换成表、必须加 `scope` 列。'
+    parts:
+    - concept: se.data.source-of-truth
+      misconception: two_sources_fine
+    - concept: se.data.file-based-store
+      misconception: concurrent_write_is_rare
+    - concept: se.data.source-of-truth
+    - concept: se.stream.derived-data
+    rubric:
+    - 指出同一条记忆被写进最多三处文件（MEMORY.md、TOPIC_MEMORY.md、GLOBAL_MEMORY.md），三处都在被写、没有任何一处是唯一的数据源（0.3）
+    - 指出某一处 append 失败或程序在中间崩掉时，几份文件会不一致（比如 MEMORY.md 里有、TOPIC_MEMORY.md 里没有），而且没有哪一份能拿来修复另外两份（0.3）
+    - 给出改造：让一条记忆只写一次、只写进一个地方，由这一处说了算当唯一的数据源——换成一张 memory_entry 表（每行一条，用 scope 列或 topic_id 是否为空区分全局/话题），或者就地只保留 MEMORY.md（每行带
+      topic_id）当源，两种答法都算对（0.2）
+    - 说明其余文件/一份文件改成从源重建的派生数据，并说出重建方式（如 GLOBAL_MEMORY.md = 源里 topic_id 为空的那批条目、TOPIC_MEMORY.md = 源里 topic_id 非空的条目按 topic_id
+      分组，或 scope 为 global / topic 的两批），删掉文件也能重建（0.2）
+  q7:
+    explain: '三份文件都是从同一个源 `entries` 派生出来的：先按 `id` 升序排一遍（源表里行的顺序不算数，派生结果必须由 id 决定，才可重复重建），再各取所需——MEMORY.md 要全部行；GLOBAL_MEMORY.md
+      只留 scope 为 global 的行；TOPIC_MEMORY.md 只留 scope 为 topic 的行、并加上 `topic_id: ` 前缀。没有对应行时是空字符串。函数不该改动 entries：派生是只读源，重建多少次结果都一样。'
+    solution: "def build_memory_files(entries):\n    ordered = sorted(entries, key=lambda row: row[\"id\"])\n    memory =\
+      \ \"\".join(row[\"text\"] + \"\\n\" for row in ordered)\n    globals_ = \"\".join(row[\"text\"] + \"\\n\" for row in\
+      \ ordered if row[\"scope\"] == \"global\")\n    topics = \"\".join(\n        \"%s: %s\\n\" % (row[\"topic_id\"], row[\"\
+      text\"])\n        for row in ordered\n        if row[\"scope\"] == \"topic\"\n    )\n    return {\n        \"MEMORY.md\"\
+      : memory,\n        \"GLOBAL_MEMORY.md\": globals_,\n        \"TOPIC_MEMORY.md\": topics,\n    }\n"
+  q8:
+    answer: A
+    explain: A 站得住：三个 entity 各有一个和业务无关、永远不变的 `id` 当主键，learning_record 再用一列指向 task 把「属于哪个任务」钉住。B 拿计划名字当主键——名字以后可以改，一改所有引用它的地方都要跟着改，不是稳定的主键。C
+      拿「plan 的 id + 排第几」当主键——位置会随插入、删除、重排变化，同样不稳定。D 少列了一个 entity：一个 task 会对应多条 learning_record（1:N），把每次完成拼成文字塞进 task 的一列，既存不下后续的记录，也没法按它们查询。
+    parts:
+    - concept: se.data.entity
+    - concept: se.data.entity
+      misconception: name_as_primary_key
+    - concept: se.data.entity
+      misconception: positional_key_is_stable
+    - concept: se.data.entity
+      misconception: many_rows_in_one_column

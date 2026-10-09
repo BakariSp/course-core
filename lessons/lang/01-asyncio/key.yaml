@@ -1,0 +1,154 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer:
+    - A
+    - B
+    parts:
+    - concept: lang.asyncio.io_waiting
+    - concept: lang.asyncio.io_waiting
+    - concept: lang.asyncio.offload_computation
+      misconception: compute_is_io_bound
+    - concept: lang.asyncio.offload_computation
+      misconception: compute_is_io_bound
+    explain: I/O-bound 是「时间主要花在等外部设备或服务回话（磁盘、数据库、网络）」上：A 在等磁盘 / 数据库，B 在等线上模型，这两件都是 I/O-bound。C 和 D 的时间花在本机 CPU 的计算上（compute-bound
+      / CPU-bound），根本没有「等谁回话」这回事，改成 async 或多开线程都不会变快；要让它们更快，得把计算交给多个进程（多进程 / multiprocessing），让多个 CPU 核真正同时算。
+  q2:
+    answer: B
+    parts:
+    - concept: lang.asyncio.concurrency
+      misconception: single_core_means_no_concurrency
+    - concept: lang.asyncio.concurrency
+    - concept: lang.asyncio.concurrency
+      misconception: concurrency_needs_multicore
+    - concept: lang.asyncio.concurrency
+      misconception: asyncio_runs_tasks_simultaneously
+    explain: concurrency（并发）是「一段时间内交替推进多个任务，同一时刻只有一个在跑」；parallelism（并行）才是「同一时刻真的有多个任务在跑」，那需要多个核。这两个请求的活大部分是等 HTTP 返回（I/O 等待），一个核完全够：A
+      在等的时候 event loop 去推进 B，所以总时间接近较慢的那一个，而不是相加。asyncio 不会偷偷开多线程，也不需要多核——多核是留给「计算」的。
+  q3:
+    blanks:
+    - - '10'
+    - - gil
+      - GIL
+      - Gil
+    parts:
+    - concept: lang.asyncio.gil
+      misconception: threads_divide_cpu_work
+    - concept: lang.asyncio.gil
+      level: 1
+      misconception: gil_not_applied
+    explain: Global Interpreter Lock（GIL，全局解释器锁）保证同一时刻只有一条线程在执行 Python 字节码。这段循环全是计算、没有等待点，8 条线程只是轮流用同一个核，总时间差不多还是 10 秒（还要多一点换线程的开销）。多线程能帮上忙的是
+      I/O 等待；纯计算想真正变快，得把活交给多个进程（每个进程有自己的解释器、自己的 GIL）。
+  q5:
+    answer: B
+    parts:
+    - concept: lang.asyncio.task
+      level: 2
+      misconception: wait_for_cancels_all_tasks
+    - concept: lang.asyncio.wait_for
+      level: 2
+    - concept: lang.asyncio.task
+      level: 2
+      misconception: wait_for_cancels_all_tasks
+    - concept: lang.asyncio.wait_for
+      level: 2
+      misconception: timeout_leaves_coroutine_running
+    explain: wait_for 超时时只做两件事：不再等，并且把「你交给它的那个 awaitable」取消——这里被等的是 fetch_report()，所以它被取消。create_task(save_audit()) 是另一个独立的任务，wait_for
+      管不到它，它会继续跑（2 秒后打印「审计写完」）。记住：wait_for 只看住你交给它的那个 awaitable，不会顺手清理 handler 里其它任务——那些要你自己保存引用、自己收尾。
+  q6:
+    answer: B
+    parts:
+    - concept: lang.asyncio.cancelled_error
+      level: 2
+      misconception: cancel_stops_task_immediately
+    - concept: lang.asyncio.cancelled_error
+    - concept: lang.asyncio.cancelled_error
+      level: 2
+      misconception: await_task_cancels_handler
+    - concept: lang.asyncio.cancelled_error
+      level: 2
+      misconception: cancelled_error_crashes_program
+    explain: '`cancel()` 只是发出「请停」的请求，真正执行它的是 event loop：下一次调度到这个任务时才把 `CancelledError` 送进去，任务里的 `finally` 才跑得到。所以甲里 handler
+      立刻打印「handler 结束」，此刻临时文件还没清理。乙里 `await task` 会等到取消真正落地：`finally` 跑完，`await task` 把 `CancelledError` 抛出来，用 `except asyncio.CancelledError:
+      pass` 接住，再往下走——这时候你能确认任务收尾干净了。`CancelledError` 不是「崩」，它会沿调用链向上传播；这里 catch 掉是有意的：你就是要等它。'
+  q7:
+    explain: 关键是把「建出 coroutine」和「把它交给 event loop」分开：`asyncio.gather(*(...))` 一次性把所有 coroutine 都交进去，它们各自 `await asyncio.sleep(...)`
+      时都会把控制权还回去，所以三段等待是重叠的，总时间 0.3 秒左右；如果一条条 `await`，就变成 0.9 秒。用 `time.sleep` 或同步 HTTP 调用则会把 event loop 占住，心跳就停了——这正是三个测试分别卡住的地方。返回顺序由
+      gather 保证：结果顺序和传入的 awaitable 顺序一致。
+    solution: "import asyncio\n\n\nasync def fetch_all(items: list[str], delay: float = 0.2) -> list[str]:\n    \"\"\"并发地取回每个\
+      \ item 的结果。\n\n    每个 item 的查询固定要等 delay 秒（用 asyncio.sleep 模拟）；\n    返回值顺序必须和 items 一致，每个元素是 f\"{item}:ok\"。\n    \"\
+      \"\"\n\n    async def fetch_one(item: str) -> str:\n        await asyncio.sleep(delay)\n        return f\"{item}:ok\"\
+      \n\n    return list(await asyncio.gather(*(fetch_one(item) for item in items)))\n"
+  q8:
+    rubric:
+    - 指出 `requests.get(...)` 是同步（阻塞）网络调用：在它等服务器回话的整段时间里 event loop 停住，心跳跑不了，这是「卡住」的主要原因；改法是换异步 HTTP 客户端（如 httpx.AsyncClient），或
+      `await asyncio.to_thread(requests.get, url)`（0.25）
+    - 指出 `time.sleep(0.5)` 也是同步阻塞调用，同样把 event loop 占住 0.5 秒；应改成 `await asyncio.sleep(0.5)`（0.25）
+    - '指出 `load_history(chat_id)` 那一行漏了 `await`：它只建出一个 coroutine 对象、body 一行都不会执行，日志里因此出现 `RuntimeWarning: coroutine ''load_history''
+      was never awaited`；应写成 `await load_history(chat_id)`（0.25）'
+    - 指出 `task = asyncio.create_task(load_history(chat_id))` 建出来的任务没人接结果（没保存引用也没 `await`），而 `wait_for` 等的是 `asyncio.sleep(0.2)`、超时
+      0.1 秒——这个超时保护的是一句没意义的睡眠，不保护真正的查询；应该去等真正的任务，例如 `await asyncio.wait_for(task, timeout=...)`，或最后 `await task` / `gather`
+      并处理结果（0.25）
+    parts:
+    - concept: lang.asyncio.async_cost
+      misconception: requests_is_async
+    - concept: lang.asyncio.async_cost
+    - concept: lang.asyncio.forgotten_await
+    - concept: lang.asyncio.task
+    explain: 四处问题、一个毛病：① `requests.get` 和 ② `time.sleep` 都是同步的阻塞调用，写进 async def 不会变成异步——event loop 会一直停在那里，所以心跳停了；改法是 httpx.AsyncClient（或
+      `await asyncio.to_thread(...)`）和 `await asyncio.sleep(0.5)`。③ `load_history(chat_id)` 之前漏了 `await`，只建出一个 coroutine 对象，body
+      一行都没跑，于是出现 `coroutine 'load_history' was never awaited` 警告。④ `create_task` 建出来的后台任务没人收：返回值被丢掉、没有 `await`，接不到结果也没人处理它的异常；而且
+      `wait_for` 包的是 `asyncio.sleep(0.2)`，那个 0.1 秒超时其实没保护任何真活。补充：在 `python -X dev blocked.py`（开发模式下 asyncio 会打开 debug）跑，循环还会打出慢回调警告，帮助你定位前两处阻塞。
+  q9:
+    checks:
+    - run: cat culprit.txt
+      contains: save_audit
+      desc: culprit.txt 写的是 save_audit：输出里 <coroutine object save_audit at ...> 和 coroutine 'save_audit' was never awaited
+        都指明了没被 await 的那次调用
+    - run: cat blocker.txt
+      contains: load_history
+      desc: blocker.txt 写的是 load_history：心跳本该每 0.5 秒打一次，日志却从 0.0s 直接跳到 2.0s，而 app.py 里只有 load_history 的 time.sleep(2.0) 会占住循环这么久
+    - run: cat race.txt
+      contains: bump
+      desc: race.txt 写的是 bump：两个 bump() 并发跑，各自读到 0 再各自写回 1，计数停在 1
+    - run: cat fix.txt
+      matches: (?i)lock
+      desc: fix.txt 写的是用锁（asyncio.Lock）把「读 → 改 → 写」整段保护起来
+    - run: cat latency.txt
+      matches: 2(\.0+)?\s*s?
+      desc: latency.txt 写的是 2.0s：日志里 c1 在 0.0s 进来、2.0s 返回
+    - run: cat diag.txt
+      matches: -X\s*dev|PYTHONASYNCIODEBUG
+      desc: diag.txt 写的是打开 Python 开发模式的选项 -X dev（或等价的环境变量 PYTHONASYNCIODEBUG=1）
+    solution:
+    - cat crash.log
+    - cat svc/app.py
+    - echo save_audit > culprit.txt
+    - echo load_history > blocker.txt
+    - echo bump > race.txt
+    - echo asyncio.Lock > fix.txt
+    - echo 2.0s > latency.txt
+    - echo '-X dev' > diag.txt
+    parts:
+    - concept: lang.asyncio.forgotten_await
+      misconception: warning_names_wrong_function
+    - concept: lang.asyncio.loop_blocking
+      misconception: blames_async_sleep
+    - concept: lang.asyncio.race_condition
+      misconception: asyncio_has_no_races
+    - concept: lang.asyncio.race_condition
+      misconception: no_sync_needed
+    - concept: lang.asyncio.latency
+      misconception: latency_excludes_waiting
+    - concept: lang.asyncio.loop_debug
+      misconception: dev_mode_not_needed
+    explain: '六个结论都能直接从输出里读出来。① 输出打印的不是结果、而是 `<coroutine object save_audit at ...>`，紧接着是 `RuntimeWarning: coroutine ''save_audit''
+      was never awaited`——`main` 里的 `print(save_audit("c1"))` 只建出一个 coroutine 对象，body 一行都没跑，所以 `culprit.txt` 写 `save_audit`。②
+      心跳本该每 0.5 秒打一次，日志却从 `0.0s` 直接跳到 `2.0s`（中间 2 秒一次没打），循环被占住了；去 `svc/app.py` 一看，只有 `load_history` 里的 `time.sleep(2.0)` 这个同步阻塞调用会把循环占住这么久（`heartbeat`
+      / `save_audit` / `bump` 用的都是让位的 `await asyncio.sleep`），所以 `blocker.txt` 写 `load_history`。③ `asyncio.gather(bump(), bump())`
+      并发跑两次，两次都先读到 0、再各写回 1，计数停在 1（本该是 2）——这是「读 → 改 → 写」中间夹了 `await` 造成的 race condition，肇事函数是 `bump`。④ 修法是把这一整段用 `asyncio.Lock`
+      包起来（`async with self._lock:`），一次只让一个任务在锁里，别的任务进来前先等锁——单个 event loop、单个线程，用 `asyncio.Lock` 就够，不需要 threading 或系统锁。⑤ latency
+      就是端到端等待时间：`0.0s 请求 c1 进来` → `2.0s 请求 c1 返回`，即 `2.0s`（几乎全花在等外部服务，CPU 闲着）。⑥ 那条 `Enable tracemalloc to get the object allocation
+      traceback` 提示只在开发模式下才打，这次是用 `python -X dev svc/app.py`（等价地设 `PYTHONASYNCIODEBUG=1`）跑的；开发模式打开后，asyncio 还会打出 `Executing
+      <Task ...> took 2.001 seconds` 这类慢回调警告，直接告诉你哪个 callback 占住循环、卡在文件的哪一行，是把「谁阻塞了循环」定位到具体行的常用手段。'

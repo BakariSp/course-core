@@ -239,6 +239,10 @@ nodes:
     title: a bunch of files as a database（把一堆文件当数据库）
     desc: 每个 entity 一个 CSV/JSON/MD 文件、由应用自己读写的做法；它也是数据库，只是把「数据是什么」和「存在哪个文件里」绑在一起。
     kind: concept
+    misconceptions:
+      concurrent_write_is_rare:
+        desc: 以为两个请求同时往同一份文件里写很少见、不会真出问题，忘了文件写入没有任何并发保护
+        by: 20261008-125634-se-01-data-q-r1
   se.data.dbms:
     title: DBMS（数据库管理系统）
     desc: 应用和数据之间的一层软件，应用通过它来存储、查询、分析数据，不再自己去读写文件。
@@ -247,6 +251,13 @@ nodes:
     - id: se.data.file-based-store
       kind: required
       by: 20261003-162926-se-01-data-a
+    misconceptions:
+      app_level_scan_is_fine:
+        desc: 以为「应用自己写代码把文件逐个打开、解析、过滤」是正常做法，看不出这本来是 DBMS 该替你做的事
+        by: 20261008-125634-se-01-data-q-r1
+      config_read_counts_as_pitfall:
+        desc: 把启动时读 .env 里的 API key 也算成「把一堆文件当数据库」的坑，其实那只是配置读取，不是数据存储
+        by: 20261008-125634-se-01-data-q-r1
   se.data.data-model:
     title: data model（数据模型）
     desc: 表示数据的一套高层抽象，规定数据以什么形式组织、数据集合之间怎么关联（把数据组织成 table 是其中一种）。
@@ -271,6 +282,16 @@ nodes:
     - id: se.data.modeling
       kind: required
       by: 20261003-162926-se-01-data-a
+    misconceptions:
+      name_as_primary_key:
+        desc: 拿会改的名字当主键，忘了名字一改，所有引用它的地方都对不上了
+        by: 20261008-125634-se-01-data-q-r1
+      positional_key_is_stable:
+        desc: 以为「排在第几个」这种位置是稳定的主键，忘了插入或删除会让位置变
+        by: 20261008-125634-se-01-data-q-r1
+      many_rows_in_one_column:
+        desc: 以为「一个任务会不断产生多条记录」这件事，可以靠把记录拼成一段文字塞进任务表的一列来解决
+        by: 20261008-125634-se-01-data-q-r1
   se.data.relation-shapes:
     title: one-to-many / many-to-many / one-to-one（一对多 / 多对多 / 一对一）
     desc: 两个 entity 之间的三种基数（一对多 / 多对多 / 一对一），以及它们怎么用外键和交叉引用表表达。
@@ -295,6 +316,10 @@ nodes:
     - id: se.data.entity
       kind: required
       by: 20261003-162926-se-01-data-a
+    misconceptions:
+      index_column_order_doesnt_matter:
+        desc: 以为索引里写哪些列才重要、顺序无所谓，不知道顺序反了就没法先按话题把范围缩小
+        by: 20261008-125634-se-01-data-q-r1
   se.data.access-pattern:
     title: access pattern（访问模式）
     desc: 数据会被怎样查询——按什么条件查、要不要排序、要不要聚合；它是 schema 设计里最重要的依据。
@@ -311,6 +336,16 @@ nodes:
     - id: se.data.access-pattern
       kind: required
       by: 20261003-162926-se-01-data-a
+    misconceptions:
+      duplication_always_wrong:
+        desc: 以为只要同一份事实存在两处就一定要消除，不看读取次数和写入次数哪个多
+        by: 20261008-125634-se-01-data-q-r1
+      denorm_saves_space_and_shard_by_pk:
+        desc: 以为把数据复制一份是为了省磁盘空间（其实复制越多越占空间），又拿「它是主键」当理由选分片键，没看查询到底怎么查
+        by: 20261008-125634-se-01-data-q-r1
+      inconsistency_risk_always_loses:
+        desc: 只要想到「以后可能会不一致」就断定不该保留，不看去改的频率有多低
+        by: 20261008-125634-se-01-data-q-r1
   se.data.sharding:
     title: sharding（分片）
     desc: 数据大到一台机器放不下时，按某个 key 把数据分到多台机器上。
@@ -319,6 +354,10 @@ nodes:
     - id: se.data.access-pattern
       kind: required
       by: 20261003-162926-se-01-data-a
+    misconceptions:
+      shard_by_query_sort_column:
+        desc: 因为查询要按时间取最新，就按 created_at 分片，没看查询每次都指定了话题
+        by: 20261008-125634-se-01-data-q-r1
   se.data.source-of-truth:
     title: source of truth（唯一的数据源）
     desc: 一份数据只有一个地方可以被写，别处出现的都是它的副本。
@@ -327,6 +366,16 @@ nodes:
     - id: se.data.denormalization
       kind: required
       by: 20261003-162926-se-01-data-a
+    misconceptions:
+      two_sources_fine:
+        desc: 以为同一个事实（在不在带学）从两处各自推导一遍没关系，只要两边此刻一致就行
+        by: 20261005-125626-se-02-spec-q
+      reconciliation_replaces_single_source:
+        desc: 以为只要加个定时任务定期把两处对一遍、保持一致，就可以有两处各自的数据
+        by: 20261008-125634-se-01-data-q-r1
+      derived_twice_needs_no_source:
+        desc: 以为只要不把状态存下来、每次两处各自推算一遍，就不算有两份数据
+        by: 20261008-125634-se-01-data-q-r1
   se.stream.derived-data:
     title: derived data（派生数据）
     desc: 从一份主数据经过一个机械的变换得到的辅助数据；它不增加新信息，删掉不丢数据，可以从主数据重建。
@@ -338,6 +387,10 @@ nodes:
     - id: se.rel.index
       kind: helpful
       by: 20261003-162926-se-01-data-a
+    misconceptions:
+      derived_is_duplicate_copy:
+        desc: 把「删掉也不丢信息、能从别处重建」的数据叫成副本 / 冗余数据 / 物化视图，没抓住它和源之间的关系
+        by: 20261008-125634-se-01-data-q-r1
   se.rel.view:
     title: view（视图）
     desc: 给一条查询起的名字，读它的时候数据库临时去执行那条查询。
@@ -365,6 +418,10 @@ nodes:
     - id: se.req.functional-spec
       kind: helpful
       by: 20261003-175515-se-02-spec-a
+    misconceptions:
+      impl_detail_is_spec:
+        desc: 把实现内部的做法（用了什么循环、什么变量）当成 spec 的一部分，以为换个写法就违反 spec
+        by: 20261005-125626-se-02-spec-q
   se.spec.precondition:
     title: precondition / requires clause（前置条件）
     desc: 对客户端（调用者）的义务：方法被调用时对状态提出的条件，写在 spec 的 requires clause 里。
@@ -373,6 +430,10 @@ nodes:
     - id: se.spec.method-spec
       kind: required
       by: 20261003-175515-se-02-spec-a
+    misconceptions:
+      postcondition_as_precondition:
+        desc: 把 effects clause 里「实现要做出什么效果」的句子当成 precondition，以为那也要求调用方先满足
+        by: 20261005-125626-se-02-spec-q
   se.spec.postcondition:
     title: postcondition / effects clause（后置条件）
     desc: 对实现者的义务：假设调用时 precondition 成立，方法结束时状态必须满足的条件，写在 effects clause 里。
@@ -381,6 +442,13 @@ nodes:
     - id: se.spec.method-spec
       kind: required
       by: 20261003-175515-se-02-spec-a
+    misconceptions:
+      sort_modifies_input:
+        desc: 以为 list.sort() 只是把顺序算好返回，不知道它就地改了调用方传进来的那个 list
+        by: 20261005-125626-se-02-spec-q
+      returns_index_not_record:
+        desc: 把 spec 里「返回那条记录」当成「返回那条记录的下标」，以为返回值换成下标也合法
+        by: 20261005-125626-se-02-spec-q
   se.spec.behavioral-equivalence:
     title: behavioral equivalence（行为等价）
     desc: 两个实现可以在不修改任何客户端代码的前提下互相替换；等价与否取决于客户端依赖了哪些行为。
@@ -389,6 +457,13 @@ nodes:
     - id: se.spec.method-spec
       kind: required
       by: 20261003-175515-se-02-spec-a
+    misconceptions:
+      tie_must_be_first:
+        desc: 以为 'page' 并列最大时 spec 规定了必须返回某一条固定的记录，不知道返回其中任意一条都合法
+        by: 20261005-125626-se-02-spec-q
+      sorted_sorts_in_place:
+        desc: 以为 sorted() 和 list.sort() 一样会就地改调用方的 list，其实 sorted() 造了一个新 list
+        by: 20261005-125626-se-02-spec-q
   se.spec.testing-spec:
     title: black box test / glass box test（黑盒测试 / 白盒测试）
     desc: black box test 只看 specification 挑用例，glass box test 还看实现挑用例；两者都必须只依赖 spec。
@@ -400,6 +475,19 @@ nodes:
     - id: se.test.given-when-then
       kind: helpful
       by: 20261003-175515-se-02-spec-a
+    misconceptions:
+      blame_assert_style:
+        desc: 把测试无效的原因归到断言写法（is / ==）上，没看出用例的输入本身越界了
+        by: 20261005-125626-se-02-spec-q
+      more_cases_fix_invalid_case:
+        desc: 以为问题是用例数量不够，没看出这个用例的输入违反了 precondition
+        by: 20261005-125626-se-02-spec-q
+      precondition_violated_must_throw:
+        desc: 以为 precondition 不成立时实现必须抛异常，所以测试该断言抛异常
+        by: 20261005-125626-se-02-spec-q
+      single_path_passing_is_enough:
+        desc: 以为把「退出」这条路径点一遍通过了，就说明整个功能是对的
+        by: 20261005-125626-se-02-spec-q
   se.spec.null:
     title: null / None（空引用）
     desc: 引用不指向任何对象的特殊值；对 None 取属性或调用方法会在运行时出错，和空值不是一回事。
@@ -441,6 +529,16 @@ nodes:
     - id: se.adt.abstract-data-type
       kind: required
       by: 20261003-175515-se-02-spec-a
+    misconceptions:
+      creator_is_mutator:
+        desc: 把 creator（造出一个新对象的那次调用）当成 mutator，因为 __init__ 里给对象写了字段
+        by: 20261005-125626-se-02-spec-q
+      observer_is_mutator:
+        desc: 以为 observer 只是取一次值也算把对象自己改了
+        by: 20261005-125626-se-02-spec-q
+      producer_is_mutator:
+        desc: 把 producer（返回一个新对象、自己不变）当成 mutator，因为它的名字像是在改什么
+        by: 20261005-125626-se-02-spec-q
   se.adt.representation-independence:
     title: representation independence（表示独立性）
     desc: 使用某个抽象类型的代码不依赖它的 representation，因此换掉表示不会影响该类型之外的代码。
@@ -498,6 +596,10 @@ nodes:
     - id: se.adt.representation-independence
       kind: required
       by: 20261003-175515-se-02-spec-a
+    misconceptions:
+      construction_alias:
+        desc: 以为 __init__ 里 self._pages = pages 已经存了一份自己的拷贝，忘了它只是给调用方那个 list 又挂了个名字
+        by: 20261005-125626-se-02-spec-q
   se.adt.defensive-copy:
     title: defensive copying（防御性拷贝）
     desc: 复制一个可变对象、把副本放进 rep 或交给客户端，从而不泄漏 rep 里那个对象本身的引用。
@@ -506,6 +608,10 @@ nodes:
     - id: se.adt.rep-exposure
       kind: required
       by: 20261003-175515-se-02-spec-a
+    misconceptions:
+      observer_returns_internal:
+        desc: 以为 pages() 返回的就是内部那个 list，忘了 list(...) 造了一个新的
+        by: 20261005-125626-se-02-spec-q
   se.adt.checkrep:
     title: checkRep()
     desc: 类内部的一个方法，用断言把 rep invariant 写成运行时可检查的检查，在会改动 rep 的方法末尾调用。
@@ -533,3 +639,262 @@ nodes:
     - id: se.adt.state-machine
       kind: required
       by: 20261003-175515-se-02-spec-a
+    misconceptions:
+      exited_can_page:
+        desc: 以为「已退出」只是少了几个标记，退出之后还能继续翻页
+        by: 20261005-125626-se-02-spec-q
+      exit_is_terminal:
+        desc: 以为「已退出」是终点状态，忘了转移表里写了「已退出 + 开始带学 → 带学中」
+        by: 20261005-125626-se-02-spec-q
+      restart_is_illegal:
+        desc: 以为「已结束」之后不能再重新开始，忘了转移表里有「已结束 → 复习中」
+        by: 20261005-125626-se-02-spec-q
+      answer_order_creates_state:
+        desc: 以为「答对」之后再「答错」一定不合法、凭空多出一条不存在的转移
+        by: 20261005-125626-se-02-spec-q
+      only_checked_later_steps:
+        desc: 只看后面几步，没检查第一串操作在初始状态下是否已经是合法转移
+        by: 20261005-125626-se-02-spec-q
+  se.legacy.legacy-code:
+    title: legacy code（旧代码）
+    desc: Feathers 的定义：没有 automated tests 的代码；判定标准不是年龄或作者，而是改动时有没有自动反馈。
+    kind: term
+    requires:
+    - id: se.spec.testing-spec
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.automated-tests:
+    title: automated tests vs exploratory testing
+    desc: 机器反复跑、自己判定成败的测试；人手工在界面上点一遍属于探索式测试。
+    kind: concept
+    requires:
+    - id: se.legacy.preserve-behavior
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.test.four-phase-test
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.preserve-behavior:
+    title: preserve the existing behavior（保住现有行为）
+    desc: 改旧代码的第一目标：改动前后，这段代码对外表现出来的行为保持不变。
+    kind: concept
+    requires:
+    - id: se.legacy.legacy-code
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.spec.behavioral-equivalence
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.legacy-dilemma:
+    title: the Legacy Code dilemma（死结）
+    desc: 要安全改代码得先有测试，要装测试又得先改代码。
+    kind: concept
+    requires:
+    - id: se.legacy.preserve-behavior
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.legacy.automated-tests
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.recipe:
+    title: 改造旧代码的固定顺序
+    desc: 找出 change points → 断开依赖 → 写测试 → 改动 → 重构；前两步最难。
+    kind: skill
+    requires:
+    - id: se.legacy.legacy-dilemma
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.change-outward:
+    title: 从改动点往外爬
+    desc: 先看每处改动要什么测试，再往上找能覆盖它们的公共位置，只覆盖马上要改的地方。
+    kind: skill
+    requires:
+    - id: se.legacy.recipe
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.actual-behavior:
+    title: what the system actually does
+    desc: 系统实际在做什么，和我们以为它在做什么是两回事；前者是决定下一步的基点。
+    kind: concept
+    requires:
+    - id: se.legacy.legacy-code
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.test.characterization-test
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.test.characterization-test:
+    title: characterization test（特征测试）
+    desc: 记录代码当前实际行为的 automated test：先运行，把得到的答案当期望。
+    kind: concept
+    requires:
+    - id: se.legacy.actual-behavior
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.spec.testing-spec
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.test.given-when-then
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.test.snapshot:
+    title: snapshot / approval testing（快照）
+    desc: characterization test 里被固定下来的那段可序列化输出（返回值或拦截到的副作用参数）。
+    kind: term
+    requires:
+    - id: se.test.characterization-test
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+  se.test.coverage-guided-combinations:
+    title: 用覆盖率找输入组合
+    desc: 拿覆盖率报告当导航，一次改一个输入，去覆盖还没跑到的行与分支。
+    kind: skill
+    requires:
+    - id: se.test.snapshot
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.spec.testing-spec
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.test.mutation-verify:
+    title: 用变异验证快照
+    desc: 故意改坏一行、确认有测试变红、再撤回；没红说明那行没被真正罩住。
+    kind: skill
+    requires:
+    - id: se.test.coverage-guided-combinations
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.seam:
+    title: seam（接缝）
+    desc: 可以在不修改源码的前提下改变程序行为的位置。
+    kind: term
+    requires:
+    - id: se.legacy.recipe
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.adt.abstract-data-type
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.break-dependencies:
+    title: break dependencies（断开依赖）
+    desc: 在测试里把数据库、网络、文件系统这类挡路的依赖换成可控制的替身。
+    kind: skill
+    requires:
+    - id: se.legacy.seam
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.unit-test-criteria:
+    title: not a unit test（什么不算 unit test）
+    desc: 跑得不够快（单个超过 100ms），或者要跟 infrastructure 打交道，就不是 unit test。
+    kind: term
+    requires:
+    - id: se.legacy.break-dependencies
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.spec.testing-spec
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.refactoring:
+    title: refactoring（重构）
+    desc: 不改变外部行为、只调整代码结构，方向由 code smells 和 design principles 来指。
+    kind: concept
+    requires:
+    - id: se.legacy.preserve-behavior
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.legacy.recipe
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.sprout:
+    title: sprout（抽芽）
+    desc: 新逻辑写在别处并单独测试，再在旧代码里插一行调用它。
+    kind: skill
+    requires:
+    - id: se.legacy.recipe
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.legacy.seam
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.wrap:
+    title: wrap（包裹）
+    desc: 旧方法改名、新建同名同 signature 的方法、在里面调用旧方法，新逻辑放在调用前或后。
+    kind: skill
+    requires:
+    - id: se.legacy.seam
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.legacy.sprout
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.scratch-refactoring:
+    title: scratch refactoring（打草稿式重构）
+    desc: 为摸熟代码而随意重构，唯一规则是做完全部撤回。
+    kind: skill
+    requires:
+    - id: se.legacy.legacy-code
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.legacy.refactoring
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.strangler-fig:
+    title: strangler fig（绞杀者模式）
+    desc: 新实现平行建在旧路径旁边，调用逐步引过去，旧的留着当退路，最后拆掉。
+    kind: concept
+    requires:
+    - id: se.legacy.seam
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.legacy.rewrite-vs-refactor
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.rewrite-vs-refactor:
+    title: rewrite vs refactor（重写还是改造）
+    desc: 大体是 business 决策：会不会增长、是否在制造困难、有没有 payback；spot rewrite 好过 all-or-nothing。
+    kind: concept
+    requires:
+    - id: se.legacy.legacy-code
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.legacy.recipe
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.limbo:
+    title: living in limbo（长期不完备）
+    desc: 代码库永远一半覆盖好一半覆盖差，这是正常状态；只为马上要改的地方补测试。
+    kind: concept
+    requires:
+    - id: se.legacy.legacy-code
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.legacy.recipe
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.ai-characterization-testing:
+    title: AI for characterization testing
+    desc: 把写特征测试交给 AI 是可行用法：不动代码，跑通就说明它描述的是真实行为。
+    kind: skill
+    requires:
+    - id: se.test.characterization-test
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+    - id: se.test.mutation-verify
+      kind: required
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.small-steps:
+    title: take smaller steps（小步走）
+    desc: 用 AI 的通则：要生成就生成一小块，要理解就贴一小块代码。
+    kind: skill
+    requires:
+    - id: se.legacy.ai-characterization-testing
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1
+  se.legacy.responsibility:
+    title: somebody in the seat of responsibility
+    desc: 责任在人：AI 说测过了不算验证过，必须有人能自己验证自己在造什么。
+    kind: concept
+    requires:
+    - id: se.legacy.ai-characterization-testing
+      kind: helpful
+      by: 20261008-135437-se-03-legacy-r1

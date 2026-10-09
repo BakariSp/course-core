@@ -1,0 +1,113 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer: A
+    explain: '`rec[''tags'']` 拿到的是那个 list 本身：list 是能改的，`append` 原地在它末尾加一个元素，所以调用者的 rec 里真的多了 `''reviewed''`。`pair` 是 tuple，tuple
+      一旦建好就不能再改里面的位置，`pair[1] = ''done''` 会抛 TypeError，函数在这里停下（后面的 return 不会执行）。所以 A 对。C 错：对 list 调 append 完全合法，不会被 dict 挡。D
+      错：不是静默忽略，是抛异常。B 错：tuple 的某个位置不能被重新赋值。'
+    parts:
+    - concept: prog.data.tuple
+    - concept: prog.data.tuple
+      misconception: tuple_element_assignable
+    - concept: prog.data.list-method
+      misconception: dict_value_is_readonly
+    - concept: prog.data.tuple
+      misconception: tuple_assign_silently_ignored
+  q2:
+    blanks:
+    - - robin the brave
+    - - 2 toe
+    - - '[''apple'', ''banana'', ''orange'', ''pear'']'
+      - '[''apple'',''banana'',''orange'',''pear'']'
+    explain: '`d.items()` 每次交回一个 (key, value) 对，`for k, v in ...` 把它拆开，`print(k, v)` 就是按顺序打印 key、空格、value；dict 在 Python 3.7
+      之后保持元素加进去的顺序，所以第一个循环第二行是 `robin the brave`。`enumerate` 给每个元素配上下标，下标从 0 开始，所以第三个元素是 `2 toe`。`set(basket)` 去掉重复后只剩 apple
+      / orange / pear / banana，`sorted` 按字母排成 apple、banana、orange、pear，打印 list 时会带方括号和引号，元素之间是逗号加空格：`[''apple'', ''banana'',
+      ''orange'', ''pear'']`。'
+    parts:
+    - concept: prog.data.looping-techniques
+      misconception: items_prints_tuple
+    - concept: prog.data.looping-techniques
+      misconception: enumerate_starts_at_one
+    - concept: prog.data.set
+      misconception: set_preserves_order
+  q3:
+    answer: B
+    explain: set 是哈希表，元素放在哪个位置由哈希值决定，它既不去重后保序、也不按加进去的顺序遍历。`list(set(records))` 得到的是「含有全部不重复 id 的 list」，但先后次序不可依赖，所以顺序要求满足不了。正确做法是拿一个
+      set 记录「见过的 id」——判断 `r not in seen` 平均 O(1)——再按 records 的顺序把第一次见到的新 id 追加到结果 list 里（`dict.fromkeys(records)` 也是同一类写法）。`sorted(set(records))`
+      是按值的大小排序，不是按第一次出现的顺序。
+    parts:
+    - concept: prog.data.set
+      misconception: list_set_keeps_order
+    - concept: prog.data.set
+    - concept: prog.data.set
+      misconception: sorted_recovers_order
+    - concept: prog.data.set
+      misconception: list_restores_original_order
+  q4:
+    blanks:
+    - - O(1)
+    - - O(1)
+    - - O(n)
+    - - O(n)
+    - - O(1)
+    explain: list 内部是一段连续存放元素的数组，知道下标就能直接算出那个位置，所以 `l[0]` 是 O(1)。往末尾 append 也是 O(1)（偶尔要扩容，摊到每一次是 amortized O(1)）。往最前面 insert
+      不是 O(1)：为了腾出第一个位置，后面所有元素都要整体往后挪一格，代价跟元素个数成正比，是 O(n)。在 list 里判断一个值在不在，只能从前往后一个一个比，最坏比 n 次，是 O(n)。set 内部是哈希表：先算哈希值直接定位，所以
+      `x in s` 平均是 O(1)。
+    parts:
+    - concept: prog.perf.list-as-array
+      misconception: list_index_is_linear
+    - concept: prog.perf.amortized
+    - concept: prog.perf.list-as-array
+      misconception: insert_at_front_is_constant
+    - concept: prog.perf.list-as-array
+      misconception: list_in_is_constant
+    - concept: prog.perf.hash-table
+      misconception: set_in_is_linear
+  q5:
+    answer: B
+    explain: 平均 O(1) 靠的是哈希函数：算出位置，直接到那里看那个 key 在不在，比较次数不随 n 涨。最坏 O(n) 出现在很多 key 落到同一个位置的时候（哈希冲突），这时同一个位置上挂着 n 个 key，在它们里面找就只能一个个比，等于退化成一条
+      list，所以是 O(n)。A 说的是排序，dict 查 key 不排序。C 把 n 当成 key 的长度，复杂度里的 n 指的是元素个数。D 把 O(...) 当成了元素个数的绝对大小，O(1)/O(n) 说的是 n 变大时步数怎么涨。
+    parts:
+    - concept: prog.perf.worst-vs-average
+      misconception: worst_case_is_sorting
+    - concept: prog.perf.hash-table
+    - concept: prog.perf.order-of-growth
+      misconception: n_is_key_length
+    - concept: prog.perf.big-o
+      misconception: n_is_absolute_count
+  q6:
+    explain: 外层 for 执行 n 次是 O(n)；里面 `x in b` 在 list 上做成员测试，平均要扫一半、最坏 n 次，是 O(n)。两层乘起来 O(n²)——这跟直接用两层 for 一样贵。把 b 换成 set（或
+      dict）之后，`x in b` 变成哈希查找，平均 O(1)，整个函数就是 O(n)（把 b 转成 set 本身要 O(n)，只做一次）。nanoteacher 里在循环里每轮查一次数据库属于同一类形状：总代价是「n × 一次查询的代价」，单次查询不是免费的（它要按
+      key 走一趟索引），但也不是 O(n²)——它不会随 ids 变长而线性变大，所以整体比 O(n²) 好得多。
+    parts:
+    - concept: prog.perf.order-of-growth
+      misconception: nested_loop_is_linear
+    - concept: prog.perf.big-o
+      misconception: append_is_the_expensive_line
+    - concept: prog.perf.hash-table
+      misconception: tuple_is_faster_lookup
+    - concept: prog.perf.big-o
+    rubric:
+    - 写出复杂度是 O(n²)（0.3）
+    - 指出贵的是 `if x in b`：在 list 里做成员测试只能一个一个比，最多 n 次；而它被 for 循环执行了 n 次，所以是 n×n（0.3）
+    - 把 b 换成 set（或 dict）：成员测试平均 O(1)，整个函数降到 O(n)（0.2）
+    - 指出「循环里每轮查一次数据库」的总代价是 n 乘以一次查询的代价，不是 O(n²)；如果每次查询要按 key 走一趟索引（树的深度），整体大约 n 乘这个深度（0.2）
+  q7:
+    explain: 用一个 set 记住「已经见过的 id」，再按 records 的顺序遍历：第一次见到的就追加进结果 list。`r not in seen` 平均 O(1)，每个元素只看一次，所以整体平均 O(n)；返回的是新的 list，records
+      本身不动。（`list(dict.fromkeys(records))` 是等价的另一种写法。）注意 `list(set(records))` 虽然也是 O(n)，但它不保序，过不了顺序那几个测试。
+    solution: "def dedupe(records):\n    \"\"\"去重，并保持第一次出现的顺序。\"\"\"\n    seen = set()\n    result = []\n    for r in records:\n\
+      \        if r not in seen:\n            seen.add(r)\n            result.append(r)\n    return result\n"
+  q8:
+    answer: A
+    explain: '这是 list comprehension（列表推导式）：`for u in users` 按顺序看每个 user，`if u.get(''text'')` 决定留不留（`get` 在 key 不存在时返回 None，None
+      和空字符串都算假，所以没有 text 的 user 被跳过），`u[''id'']` 决定每一项算出什么值。结果是一个 list，顺序跟 users 一样，不会去重。它不会产成 dict——要产 dict 得写 `{u[''id'']:
+      u[''text''] for ...}`。`u.get(''text'')` 也不会抛 KeyError，这正是 `get` 和 `u[''text'']` 的区别。'
+    parts:
+    - concept: prog.data.list-comprehension
+    - concept: prog.data.list-comprehension
+      misconception: comprehension_dedupes
+    - concept: prog.data.list-comprehension
+      misconception: comprehension_is_dict
+    - concept: prog.data.dict-keyerror
+      misconception: get_raises_keyerror

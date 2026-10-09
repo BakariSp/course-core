@@ -1,0 +1,117 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer: C
+    explain: 这个函数在做业务（拼提示词），却自己 import sqlite3、连库、写 SQL：业务层知道了「数据存在哪、表叫什么、SQL 怎么写」这些属于数据存取的细节，这正是分层要挡住的东西。分层的要点不是「有几个函数、返回什么类型」，而是「谁知道了不该知道的东西」。正确改法是把「按
+      student_id 取卡片」定义成高层这一侧的接口（port，端口），SQLite 的实现放到适配器里去实现它，由装配点注入。
+    parts:
+    - concept: design.arch.layered-architecture
+      misconception: layer_by_return_type
+    - concept: design.arch.layered-architecture
+      misconception: business_function_is_ui
+    - concept: design.arch.dependency
+    - concept: design.arch.layered-architecture
+      misconception: no_ui_no_layering
+  q2:
+    answer: B
+    explain: 版本 B 的 plan_publish 只吃两个「文件名 -> 内容」的字典，返回要做的动作列表；它不 import pathlib、不认识目录、也不真的动文件——这些细节被 dict 这个抽象挡住了，真的执行留给外面。所以「决定做什么」这一部分的耦合更低，测它也不用建真目录、写真文件。判断耦合高低看的是「它知道了多少不该知道的细节」，不是函数长短、也不是函数个数。
+    parts:
+    - concept: design.arch.coupling
+      misconception: one_function_means_low_coupling
+    - concept: design.arch.abstraction
+    - concept: design.arch.coupling
+      misconception: same_behavior_same_coupling
+    - concept: design.arch.coupling
+      misconception: shorter_means_lower_coupling
+  q3:
+    blanks:
+    - - 魔法值
+      - magic value
+      - magic value / sentinel value
+      - 魔法值 / 哨兵值
+      - 魔法值/哨兵值
+      - 哨兵值
+      - sentinel value
+      - magic number
+      - 魔法数字
+    - - 领域模型
+      - domain model
+    explain: 1) 直接写死的普通数据值被用来表达一个业务概念，叫 magic value（魔法值），也叫 sentinel value（哨兵值）；读代码的人看到 "default" 和 3 不知道它到底代表什么，也没有地方能拦住「全站出现了第二个老师」。2)
+      用有名字、有类型、带行为的对象把业务概念表达出来，这套东西叫 domain model（领域模型）；`level == 3` 这种比较应该变成对象自己知道的事（比如 `student.is_advanced()`），这样只有一处需要改。
+    parts:
+    - concept: design.domain.magic-value
+      level: 1
+      misconception: magic_value_is_constant
+    - concept: design.arch.domain-model
+      level: 1
+      misconception: domain_model_is_dict
+  q4:
+    answer: C
+    explain: DIP（依赖倒置原则）的关键不在「谁调谁」，而在接口定义在哪一侧：业务规则说「我需要一个能回答 reviews_today 的东西」，这个端口就定义在业务这一侧；适配器反过来依赖这个端口来实现它。于是箭头都指向抽象，业务规则不再依赖任何具体数据库——把存储从
+      SQLite 换成内存实现时，业务规则一个字都不用改。「高层调低层」本身不等于依赖倒置；适配器依赖高层定义的端口也不是循环依赖，这正是翻转。
+    parts:
+    - concept: design.arch.dip
+      misconception: arrow_always_downward
+    - concept: design.arch.abstraction
+      misconception: functions_are_abstractions
+    - concept: design.arch.dip
+    - concept: design.arch.ports-and-adapters
+      misconception: adapter_depending_on_port_is_cycle
+  q5:
+    answer: B
+    explain: 单元测试和集成测试给的是同一个端口、同样的两个方法调用，差的只有数据放在哪：fake 放内存，进程一结束就没了；SQLite 写到文件，换个进程还能读回来——所以 fake 版测的是业务规则（快、不用装数据库），SQLite
+      版才证明「真的存进去、真的读得回来」。两者都需要：SQL 写错了只有真库那组能发现。另外 `--store` 选的是这一次用哪个实现，两个存储彼此不通，用 `--store memory show` 读不到存在文件里的东西。
+    parts:
+    - concept: design.testing.fake
+      misconception: fake_faster_proves_sql
+    - concept: design.arch.repository-pattern
+    - concept: design.lab.studykit-cli
+      misconception: cli_reads_any_store
+    - concept: design.testing.fake
+      misconception: fake_replaces_integration
+  q6:
+    answer: C
+    explain: 这个端点混了三类事：HTTPException、状态码、解析 body 是 web 的事（留在入口）；「查学生 -> 查重复 -> 写入」是一次用例的编排，该住服务层；「同一张卡在一次会话里只能记一次」是业务规则，该住在领域模型里（换一个入口，比如
+      CLI 或定时脚本，也不该能绕过它）；SQL 和连接该搬进适配器里的 repository。只搬 `connect` 一行、或把规则放到入口，都没有把责任分对——责任分对了，规则才只有一处、才能单独测。
+    parts:
+    - concept: design.arch.layered-architecture
+      misconception: end_to_end_function_is_simplest
+    - concept: design.arch.project-layout
+      misconception: move_connect_only
+    - concept: design.service.service-layer
+    - concept: design.service.service-layer
+      misconception: service_layer_is_entrypoint
+  q7:
+    explain: 参考实现：先 `repo.load(session_id)` 把这次会话已有的卡片读出来；返回 None 说明会话还不存在，就从空列表开始；然后判断 card_id 在不在里面，在就抛 ValueError 且不写回；不在就追加、`repo.save`
+      保存、返回总数。要点是：仓库从参数传进来（显式依赖，函数里没有 `sqlite3.connect`），只调端口的 `load` / `save`，所以换一个 fake 就能测——最后那个测试特意给了一个只有这两个方法的实现，说明函数没有偷偷依赖别的东西。
+    solution: "def record_review(repo, session_id, card_id):\n    \"\"\"用端口 repo 把 card_id 记进 session_id 这次复习会话。\"\"\"\n \
+      \   cards = repo.load(session_id)\n    if cards is None:\n        cards = []\n    cards = list(cards)\n    if card_id\
+      \ in cards:\n        raise ValueError(\"card already recorded in this session: \" + str(card_id))\n    cards.append(card_id)\n\
+      \    repo.save(session_id, cards)\n    return len(cards)\n"
+  q8:
+    rubric:
+    - 指出 `answer` 属于业务 / 应用层，却自己 `sqlite3.connect` 并写 SQL：业务层知道了数据存取的细节（表名、SQL、连接方式），依赖方向错了（0.3）
+    - 改法：把「按 student_id 取卡片」做成端口——接口定义在高层这一侧，SQLite 的实现放进适配器去实现它，箭头改成适配器指向端口（0.25）
+    - 指出 `OpenAICompatibleLLM(api_key=...)` 是在函数里自己造出来的隐式依赖（还硬编码了密钥），应改成从参数传进来的显式依赖 / 依赖注入，类型提示指向端口（0.25）
+    - 指出这样改完以后，测试可以在同一个装配点（bootstrap / composition root）换成 fake 的 repo 和 fake 的模型，不用连真库、不用真调模型（0.2）
+    explain: '标准答案的两条意见：
+
+
+      1. **违反了分层 / 依赖方向**：`answer` 是业务（应用）层代码，却自己 `sqlite3.connect`、自己写 SQL——它知道了「数据存在哪、表长什么样」。改法：把「按 student_id 取卡片」定义成一个端口（接口写在高层这一侧，比如
+      `CardRepository.get_cards(student_id)`），SQLite 的实现放到 `adapters/` 里去实现这个端口，箭头改成适配器 -> 端口；装配点把具体的实现注入进来。
+
+
+      2. **违反了依赖注入 / 显式依赖**：`OpenAICompatibleLLM(api_key="sk-real-key-hardcoded")` 是在函数体内部自己 `new` 出来的隐式依赖，外面看不见、也换不掉，密钥还硬编码在代码里。改法：把
+      `llm` 写进参数（类型提示指向 LLM 端口），由装配点创建并注入；密钥从环境变量 / 配置读。
+
+
+      改完以后的两大好处：测试可以在装配点换成 fake 的 repo 和 fake 的模型——不连真库、不真调模型、不花钱，业务规则跑得快也测得起。
+
+
+      （加分项，不写也拿满分：这个函数一次干了取数据、拼上下文、调模型三件事，可以把编排收到服务层、业务规则留在领域模型。）'
+    parts:
+    - concept: design.arch.layered-architecture
+    - concept: design.arch.ports-and-adapters
+    - concept: design.di.dependency-injection
+    - concept: design.testing.fake

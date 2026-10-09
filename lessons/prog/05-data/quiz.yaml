@@ -1,0 +1,108 @@
+schema_version: 1
+unit: prog-05-data
+title: 数据结构与 Big-O：list、dict、set 背后是什么 · 单元题
+source: prog-05-data 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: prog.data.tuple
+  level: 2
+  prompt: "AI 写的这段代码里，`rec` 是一个 dict，`rec['id']` 是一个数字，`rec['tags']` 是一个 list：\n\n```python\ndef mark(rec):\n    rec['tags'].append('reviewed')\n\
+    \    pair = (rec['id'], 'reviewed')\n    pair[1] = 'done'\n    return rec['tags'], pair\n```\n\n调用 `mark(rec)` 的时候会发生什么？"
+  options:
+  - '`rec[''tags'']` 里真的多了一个 `''reviewed''`；执行到 `pair[1] = ''done''` 那一行时报错，程序停在这里（报的是 TypeError）。'
+  - 两行都顺利执行完：返回的 tags 里多了 `'reviewed'`，pair 是 `(rec['id'], 'done')`。
+  - 第一行 `rec['tags'].append('reviewed')` 就报错——从 dict 里取出来的 list 不能直接调 `append`。
+  - '`pair[1] = ''done''` 不报错也不生效：这一行被忽略，返回的 pair 还是 `(rec[''id''], ''reviewed'')`。'
+- id: q2
+  checker: fill
+  concept: prog.data.looping-techniques
+  level: 2
+  prompt: "读下面这段代码，把三个空填出来。每个空写它打印出来的那一行文字（多个值之间用空格隔开）：\n\n```python\nknights = {'gallahad': 'the pure', 'robin': 'the brave'}\n\
+    for k, v in knights.items():\n    print(k, v)\n\nfor i, ch in enumerate(['tic', 'tac', 'toe']):\n    print(i, ch)\n\n\
+    basket = ['apple', 'orange', 'apple', 'pear', 'orange', 'banana']\nprint(sorted(set(basket)))\n```\n\n空 1：第一个循环打印出来的**第二行**：____\n\
+    \n空 2：第二个循环打印出来的**第三行**：____\n\n空 3：最后一行 `print(sorted(set(basket)))` 打印出来的内容：____"
+- id: q3
+  checker: choice
+  concept: prog.data.set
+  level: 3
+  prompt: "AI 写了这个函数，要把一批 doc_id 去重。产品还有一个要求：**去重后顺序要跟它们第一次出现的顺序一致**（前端就按这个顺序显示）。\n\n```python\ndef dedupe(records):\n   \
+    \ return list(set(records))\n```\n\n下面哪一句对？"
+  options:
+  - 可以上线：`list(set(records))` 既去重又保住了 records 原来的顺序。
+  - 不能上线：set 不保证顺序，`list(set(records))` 出来的顺序可能跟原来不一样；要改成用一个 set 记住已经见过的 id、按 records 的顺序把第一次见到的挑出来。
+  - 不能上线：换成 `sorted(set(records))` 就行，排序之后顺序就和第一次出现的顺序一样了。
+  - 可以上线：`list()` 会把 set 里的元素按它们在 records 里原来的先后顺序再排回来。
+- id: q4
+  checker: fill
+  concept: prog.perf.big-o
+  level: 1
+  prompt: '查课程里那张复杂度表（有「平均」和「最坏」两列的那张），按**平均**那一列填下面 5 个空。每个空只写 `O(...)` 这种写法：括号里是 "O" 加一对圆括号，括号里写表达式。
+
+
+    `l` 是一个 list，`s` 是一个 set，它们的长度都记作 n。
+
+
+    1. 按下标取一个元素 `l[0]`：____
+
+
+    2. 往末尾加一个 `l.append(x)`：____
+
+
+    3. 插到最前面 `l.insert(0, x)`：____
+
+
+    4. 判断一个值在不在 list 里 `x in l`：____
+
+
+    5. 判断一个值在不在 set 里 `x in s`：____'
+- id: q5
+  checker: choice
+  concept: prog.perf.worst-vs-average
+  level: 2
+  prompt: '哈希表（hash table）的意思是：dict / set 内部先用一个函数把 key 算成一个位置，元素就按这个位置放进一张表里。
+
+
+    在 dict 里判断一个 key 在不在，平均是 O(1)、最坏是 O(n)。下面哪一句解释了这个差别？'
+  options:
+  - 平均那一列说的是「一次比较都不用」，最坏那一列说的是「要把 dict 里所有 key 先排一遍序才知道」。
+  - 正常情况下算出的位置直接就能找到那个 key，一步搞定；最坏是很多 key 算到了同一个位置，只能把这一个位置上的 key 一个个比较，极端时退化成一张 n 个元素的表，于是变成 O(n)。
+  - 这里的 n 说的是 key 的长度：key 短的时候是 O(1)，key 长的时候是 O(n)。
+  - 这是说 dict 里元素越多就越慢：元素少的时候是 O(1)，多到一定数量就变成 O(n)。
+- id: q6
+  checker: short
+  concept: prog.perf.big-o
+  level: 4
+  prompt: "AI 写了这个函数，`a` 和 `b` 都是 list，长度都记作 n：\n\n```python\ndef same_tags(a, b):\n    result = []\n    for x in a:\n   \
+    \     if x in b:\n            result.append(x)\n    return result\n```\n\n请回答三件事：\n\n1. 它的时间复杂度写成 `O(...)` 是多少？\n2. 里面哪一句是「被重复执行的贵操作」？为什么贵？\n\
+    3. 如果 `b` 里装的是 doc_id，把它换成另一种容器就能让这个函数变快：换什么、为什么。另外，这个函数和 nanoteacher 里那种 `for doc_id in ids:` 里每轮向数据库查一次的写法，复杂度差别在哪？"
+- id: q7
+  checker: code
+  concept: prog.data.set
+  level: 3
+  prompt: '补完 `code/ex1.py` 里的 `dedupe(records)`：把一批 doc_id 去重，**每个值只保留第一次出现的那一次**，返回一个**新的** list，顺序和它们在 `records` 里第一次出现的顺序一致。不许改传进来的
+    `records`。
+
+
+    要求平均 O(n)：判断「这个 id 见过没有」要平均 O(1)。可以 import 你需要的标准库内容。'
+  file: code/ex1.py
+- id: q8
+  checker: choice
+  concept: prog.data.list-comprehension
+  level: 3
+  prompt: '`users` 是一个 list，每个元素是一个 dict，形如 `{''id'': 3, ''text'': ''hi''}`；有些 user 没有 `''text''` 这个 key。AI 写了这一行：
+
+
+    ```python
+
+    ids = [u[''id''] for u in users if u.get(''text'')]
+
+    ```
+
+
+    它算出什么？'
+  options:
+  - 一个 list，里面是 users 里那些 `'text'` 存在、并且它的值不为空（不是 None、也不是空字符串）的 user 的 id，顺序和 users 里一样。
+  - 一个 list，里面是 users 里所有 user 的 id，重复的 id 只留一个。
+  - 一个 dict，key 是 user 的 id，value 是它的 text。
+  - 只要 users 里有一个 user 没有 `'text'` 这个 key，这一行就会抛 KeyError，程序停在这里。

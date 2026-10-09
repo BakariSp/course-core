@@ -1,0 +1,108 @@
+schema_version: 1
+unit: os-01-process
+title: 进程：从一条执行流到一块受保护的地盘 · 单元题
+source: os-01-process 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: os.process.program_counter
+  level: 2
+  prompt: 'nanoteacher 跑在一台只有 1 个 core（核心）的云主机上。你的 FastAPI 服务是一个进程，进程里有 3 条线程：一条正在处理 HTTP 请求，两条在等网络回包。`top` 显示 CPU 占用正好 100%，也就是此刻只有一条线程在
+    core 上跑。
+
+
+    另外那 2 条没在跑的线程，「下一条要执行的指令在内存里的地址」现在在哪里？'
+  options:
+  - 它们没有这个地址：program counter 是 core 里的硬件寄存器，core 里只有一个，没在跑的线程就谈不上
+  - 存在每条线程自己的 TCB（Thread Control Block，线程控制块）里，等内核把这条线程换回 core 时再载入 program counter
+  - 放在这个进程的一块公共内存里，因为同一个进程里的线程共用一份处理器状态
+  - 还在各自线程的栈（stack）顶上，因为栈记着这条线程执行到哪
+- id: q2
+  checker: choice
+  concept: os.mem.address_space
+  level: 3
+  prompt: "下面是一段 AI 给你写的小脚本（真实会被写出来的那种）：\n\n```python\n# ---- 文件最外层 ----\nSESSIONS = {}                       # ① 这个全局变量本身\n\
+    \ndef handle_request(text):\n    count = 0                       # ② 这个整数值\n    for ch in text:\n        count = count\
+    \ + 1\n    big = list(range(200000))       # ③ 运行时创建的这 20 万个整数\n    SESSIONS[count] = big\n\n# 处理器一条条执行的 load / add /\
+    \ compare 这些指令    # ④\n```\n\n这四样东西各住在地址空间的哪一段？下面哪一组对应是对的？"
+  options:
+  - ① static data　② stack　③ heap　④ code
+  - ① stack　② static data　③ heap　④ code
+  - ① static data　② heap　③ stack　④ code
+  - ① static data　② stack　③ static data　④ code
+- id: q3
+  checker: choice
+  concept: os.process.process
+  level: 4
+  prompt: "nanoteacher 线上用 `uvicorn --workers 4` 跑着 4 个 worker，也就是 4 个互相独立的进程（进程号各不相同）。AI 为了少查数据库，加了一段「跨请求缓存」：\n\n```python\n\
+    # 某个模块的最外层\nSESSIONS = {}\n\ndef handle(user_id, text):\n    SESSIONS[user_id] = text    # 存这次的会话状态\n    ...\n```\n\n\
+    AI 说：「这样 4 个 worker 都能用到这份缓存，用户的下一条消息就能接上上文。」\n\n上线后用户反馈：同一个对话里，下一条消息有时接得上、有时接不上，重发一次可能又接上了。下面哪个说法是这段代码真实的问题？"
+  options:
+  - '`SESSIONS` 是全局变量，4 个 worker 会同时改写它，把它改成 4 个不同的字典，读的时候谁也不知道该读哪一份'
+  - 4 个 worker 是 4 个进程，各自有受保护的地址空间；worker 1 写进的是自己进程里的 `SESSIONS`，worker 3 根本看不到。要跨请求共享，得放进所有进程都能访问的公共存储
+  - 问题出在 SQLite：4 个进程并发写把数据库锁住了，读的时候失败，所以偶尔接不上
+  - '`SESSIONS` 在 `handle` 返回时就被 Python 回收了，所以状态留不住，要把它写在函数里面'
+- id: q4
+  checker: choice
+  concept: os.process.multithread
+  level: 3
+  prompt: "同一个进程里有两条线程，都在跑下面这个函数：\n\n```python\n# 进程启动时执行一次\nSESSIONS = {}\n\ndef handle(user_id, text):\n    n = len(text)\n\
+    \    SESSIONS[user_id] = n\n    return n\n```\n\n线程 A 调用 `handle(\"u1\", ...)`，几乎同时线程 B 调用 `handle(\"u2\", ...)`。下面哪个说法对？"
+  options:
+  - 两个线程各有一份 `n`，但写的是同一个 `SESSIONS`
+  - 两条线程共用同一个 `n`，后跑的那条会覆盖先跑的
+  - '`n` 和 `SESSIONS` 都是两条线程共享的'
+  - '`n` 和 `SESSIONS` 都是各自独有，两条线程互不影响'
+- id: q5
+  checker: choice
+  concept: os.process.interrupt_vector
+  level: 3
+  prompt: 内核启动时会填好一张表，把每个中断号映射到对应处理程序的入口；定时器到点后，处理器就靠它跳进内核里那段定时器处理程序。关于这张表，以及从 user mode 进 kernel mode 的三个入口，下面哪一条说法对？
+  options:
+  - 这张表叫中断向量表（interrupt vector）；三个入口里只有 system call 是程序主动发起的，定时器到点属于 interrupt
+  - 这张表叫页表（page table）；它同时负责地址翻译和找中断处理程序
+  - 三个入口都是程序主动发起的，区别只是请求的服务不同
+  - 定时器到点属于 exception，因为它是处理器内部的事件引起的
+- id: q6
+  checker: choice
+  concept: os.process.process_switch
+  level: 4
+  prompt: 'AI 给你讲了一次 process switch，它是这么写的：
+
+
+    > 1. 用户态的程序正在 core 上跑
+
+    > 2. 定时器到点，处理器切进 kernel mode
+
+    > 3. 内核先把另一条线程 B 的 register 从 B 的 TCB 载入处理器
+
+    > 4. 再把当前线程 A 的 register 存进 A 的 TCB
+
+    > 5. return to user，线程 B 接着跑
+
+
+    这 5 步里有一处是错的。下面哪个说法指出了错的那一步和原因？'
+  options:
+  - 第 2 步错了：定时器中断后不用切进 kernel mode，用户态自己就能处理
+  - 第 3、4 步反了：必须先保存 A 的 register，再载入 B 的，否则 A 的状态被 B 的冲掉
+  - 第 4 步错了：A 的 register 要存进页表，下一次才找得回来
+  - 第 5 步错了：return to user 之前不需要再载入 register，register 一直留在 core 里
+- id: q7
+  checker: choice
+  concept: os.process.pcb
+  level: 2
+  prompt: 内核里要描述「一个进程」，用的是 PCB（Process Control Block，进程控制块）；描述「一条线程」，用的是 TCB（Thread Control Block，线程控制块）。nanoteacher 的 FastAPI
+    进程里有 1 个 PCB 和 3 条线程。下面哪个说法对？
+  options:
+  - 3 条线程各有一份 PCB，因为每条线程都要有自己的进程号
+  - PCB 记的是这个进程的信息（比如它的地址空间），每条线程的 register 存在各自的 TCB 里
+  - 同一个进程里线程共享地址空间，所以 3 条线程也共用同一个 TCB
+  - PCB 在进程第一次被换下 core 时才创建，在这之前只有 TCB
+- id: q8
+  checker: short
+  concept: os.process.time_multiplexing
+  level: 2
+  prompt: '你的云主机只有 1 个 core（核心），但 `top` 里能看到 nanoteacher 的 4 个 worker、加起来 120 条线程，CPU 使用率接近 100%。同事问：「一个 core 怎么可能同时跑这么多线程？」
+
+
+    请用「按时间复用（time multiplexing）」「TCB」「context switch」这三个词，写 2–4 句话说清楚。'

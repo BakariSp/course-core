@@ -1,0 +1,177 @@
+schema_version: 1
+unit: lang-01-asyncio
+title: import asyncio：看懂 AI 写的异步代码 · 单元题
+source: lang-01-asyncio 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: lang.asyncio.io_waiting
+  level: 1
+  prompt: nanoteacher 部署在一台 Linux 服务器上。下面是用户可能触发的四件事，哪几件是 **I/O-bound**——也就是时间主要花在「等外面的东西回话」上、改成 async 才有提速空间？（选出所有符合的）
+  options:
+  - 从 SQLite 里按 id 读出最近 50 条对话（等数据库 / 磁盘把数据交回来）
+  - 调用线上模型的 HTTP 接口，等它把整段回复吐完
+  - 对服务器上已经读进内存的 3000 条对话记录逐条做词频统计（全程 CPU 在算，不读文件、不联网）
+  - 用本机跑的一个语音识别模型，把一段 40 分钟的录音转成文字（模型在本机跑，全程 CPU 在算）
+  multi: true
+- id: q2
+  checker: choice
+  concept: lang.asyncio.concurrency
+  level: 2
+  prompt: nanoteacher 所在的那台服务器只有 1 个 CPU 核。用户 A 提交了一个「总结这段对话」的请求（要等线上模型的 HTTP 接口返回），紧接着用户 B 也提交了一个。代码用 asyncio 在一个 event loop
+    里处理这两个请求。下面哪种说法对？
+  options:
+  - 只有一个核，event loop 不可能交替推进两个请求，B 必须等 A 整段处理完才能开始，速度不会变快
+  - A 在等 HTTP 返回的时候，event loop 会转头去推进 B；两段等待时间重叠在一起，两个请求的总时间接近「最慢的那个」，而不是「两个相加」
+  - 要真正处理并发请求，必须换成多线程或多进程，asyncio 在单核机器上没有任何用处
+  - asyncio 会自动在后台开多线程，让这两个请求在同一时刻真正同时执行，用上多个核
+- id: q3
+  checker: fill
+  concept: lang.asyncio.gil
+  level: 2
+  prompt: 'nanoteacher 里有一段纯 Python 的推荐打分循环：它一遍遍地做计算，不读文件、不联网，循环里没有任何等待外部设备的操作。用一条 thread（线程）把这段循环跑完要 10 秒。现在把这段活分给 8 条线程（每条线程跑其中一部分，互不重叠）。
+
+
+    1) 总时间最接近 ____ 秒（填一个数字）。
+
+    2) 挡住它变快的是那个「同一时刻只允许一条线程执行 Python 字节码」的机制，它的英文缩写是 ____（3 个字母）。'
+- id: q5
+  checker: choice
+  concept: lang.asyncio.task
+  level: 3
+  prompt: "看这段 handler：\n\n```python\nasync def save_audit():\n    await asyncio.sleep(2)      # 写审计日志\n    print(\"审计写完\"\
+    )\n\nasync def fetch_report():\n    await asyncio.sleep(4)      # 调线上接口\n    return {\"report\": \"ok\"}\n\nasync def\
+    \ handler():\n    task = asyncio.create_task(save_audit())\n    try:\n        report = await asyncio.wait_for(fetch_report(),\
+    \ timeout=0.5)\n    except TimeoutError:\n        print(\"报告超时\")\n    print(\"handler 结束\")\n```\n\n运行到「handler 结束」被打印出来的这一刻，下面哪种说法对？"
+  options:
+  - save_audit 和 fetch_report 都已经被取消了，两个都没跑完
+  - fetch_report 已经被 wait_for 取消，save_audit 还在跑、没有被取消
+  - save_audit 已经被取消，fetch_report 还在跑
+  - 两个都还在跑，没有任何一个被取消
+- id: q6
+  checker: choice
+  concept: lang.asyncio.cancelled_error
+  level: 3
+  prompt: "后台任务长这样：\n\n```python\nasync def upload():\n    try:\n        await asyncio.sleep(5)\n    finally:\n        print(\"\
+    清理临时文件\")\n```\n\n两种 handler 收尾写法只差「等不等它」：\n\n**写法甲**\n\n```python\nasync def handler():\n    task = asyncio.create_task(upload())\n\
+    \    await asyncio.sleep(0.5)\n    task.cancel()\n    print(\"handler 结束\")\n```\n\n**写法乙**\n\n```python\nasync def handler():\n\
+    \    task = asyncio.create_task(upload())\n    await asyncio.sleep(0.5)\n    task.cancel()\n    try:\n        await task\n\
+    \    except asyncio.CancelledError:\n        pass\n    print(\"handler 结束\")\n```\n\n哪种说法对？"
+  options:
+  - 两种写法效果一样：`cancel()` 一返回，upload 就彻底停了，`finally` 一定已经跑过
+  - 写法乙更好：`await task` 会等 upload 真正停下来——它内部的 `finally`（清理临时文件）跑完、取消落地之后，handler 才往下走；甲里 handler 会直接往下走，此刻「清理临时文件」还没打印
+  - 写法甲更好：`await task` 会把 `CancelledError` 抛给 handler，让 handler 也被取消
+  - 写法甲更好：`CancelledError` 必须被 catch 掉，没 catch 会让整个程序崩掉
+- id: q7
+  checker: code
+  concept: lang.asyncio.gather
+  level: 3
+  prompt: '`fetch_all` 要和线上接口打交道：每个 item 的查询固定要等 `delay` 秒（用 `asyncio.sleep` 模拟）。要求：
+
+
+    - **并发**地查完所有 item（三个各等 0.3 秒的查询，总共不该花 0.9 秒）；
+
+    - 返回一个列表，顺序和传入的 `items` 一致，每个元素是 `f"{item}:ok"`；
+
+    - 等待期间不能把 event loop 占住——别人排进循环的心跳要照常跑。
+
+
+    把 `code/ex7.py` 里的 `fetch_all` 写出来。'
+  file: code/ex7.py
+- id: q8
+  checker: short
+  concept: lang.asyncio.async_cost
+  level: 4
+  kind: bug
+  prompt: "下面是一个 AI 为 nanoteacher 写的脚本（查一次对话历史）。有人报告：一调用这个接口，「心跳」打印一次之后就不再响了，整个服务像卡住一样。\n\n```python\nimport asyncio\nimport\
+    \ time\nimport requests\n\nstart = time.perf_counter()\n\n\ndef now():\n    return f\"{time.perf_counter() - start:.1f}s\"\
+    \n\n\nasync def heartbeat():\n    while True:\n        print(now(), \"心跳\")\n        await asyncio.sleep(0.5)\n\n\nasync\
+    \ def load_history(chat_id):\n    resp = requests.get(f\"http://localhost:8000/chats/{chat_id}\")\n    time.sleep(0.5)\n\
+    \    return resp.json()\n\n\nasync def handle(chat_id):\n    task = asyncio.create_task(load_history(chat_id))\n    try:\n\
+    \        await asyncio.wait_for(asyncio.sleep(0.2), timeout=0.1)\n    except TimeoutError:\n        print(\"报告超时\")\n\
+    \    load_history(chat_id)\n    return task\n\n\nasync def main():\n    asyncio.create_task(heartbeat())\n    await handle(\"\
+    c1\")\n\n\nasyncio.run(main())\n```\n\n请回答三件事：\n\n1. 找出造成「卡住」（心跳不再响）的写法，可能不止一处——说清每处的后果和改法；\n2. 指出哪一行只会建出一个 coroutine\
+    \ 对象、永远不会执行，以及日志里会因此出现什么警告；\n3. 指出哪一处 `create_task` 建出来的后台任务没有人接它的结果，以及那个 `wait_for` 真正等的是什么。"
+- id: q9
+  checker: terminal
+  concept: lang.asyncio.forgotten_await
+  level: 3
+  kind: bug
+  prompt: '仓库根目录里有一个后台脚本 `svc/app.py`，和它**一次运行的原样输出** `crash.log`（那次是用**开发模式**跑的，所以连只有开发模式才打的诊断提示也在里面；标准输出和警告按发生的先后记在同一个文件里）。
+
+
+    请自己在终端里把这两份东西读出来（例如 `cat crash.log`、`cat svc/app.py`），再把从**运行输出**里读出的结论写进仓库根目录的六个新文件：
+
+
+    1. `culprit.txt`：一行，只写那条「从未被 await 的 coroutine」所属的**函数名**（不带括号、引号、路径）。
+
+    2. `blocker.txt`：一行，只写那个**把 event loop 占住、让心跳静了一段时间**的函数名（不带括号、引号）。
+
+    3. `race.txt`：一行，只写输出里「计数」那一行对应的**函数名**——它被并发调用了两次，计数却只加了一次（不带括号、引号）。
+
+    4. `fix.txt`：一行，写下你会用哪个工具（**类的名字**就行）把上面那个函数里「读 → 改 → 写」整段包起来，让别的任务插不进中间。
+
+    5. `latency.txt`：一行，写下 c1 这次查询从「进来」到「返回」端到端等了多久（按日志里的时间戳算，写成 `1.5s` 这样的形式）。
+
+    6. `diag.txt`：一行，写下**这次运行为了把这些诊断信息打出来**而用到的那个命令行选项——它打开 Python 的开发模式，asyncio 从此还会打出「某个 callback 占住循环太久」的慢回调警告。
+
+
+    `svc/app.py` 和 `crash.log` 都不用改。'
+  setup:
+  - mkdir -p svc
+  - echo 'import asyncio' > svc/app.py
+  - echo 'import time' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo 'start = time.perf_counter()' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo 'def now():' >> svc/app.py
+  - echo '    return f"{time.perf_counter() - start:.1f}s"' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo 'async def heartbeat():' >> svc/app.py
+  - echo '    while True:' >> svc/app.py
+  - echo '        print(now(), "心跳")' >> svc/app.py
+  - echo '        await asyncio.sleep(0.5)' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo 'async def load_history(chat_id):' >> svc/app.py
+  - echo '    time.sleep(2.0)' >> svc/app.py
+  - 'echo ''    return {"chat": chat_id}'' >> svc/app.py'
+  - echo '' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo 'async def save_audit(chat_id):' >> svc/app.py
+  - echo '    await asyncio.sleep(0.1)' >> svc/app.py
+  - echo '    print(now(), "审计写完")' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo '' >> svc/app.py
+  - 'echo ''COUNTER = {"n": 0}'' >> svc/app.py'
+  - echo '' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo 'async def bump():' >> svc/app.py
+  - echo '    current = COUNTER["n"]' >> svc/app.py
+  - echo '    await asyncio.sleep(0.01)' >> svc/app.py
+  - echo '    COUNTER["n"] = current + 1' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo 'async def main():' >> svc/app.py
+  - echo '    asyncio.create_task(heartbeat())' >> svc/app.py
+  - echo '    await asyncio.sleep(0)' >> svc/app.py
+  - echo '    print(now(), "请求 c1 进来")' >> svc/app.py
+  - echo '    await load_history("c1")' >> svc/app.py
+  - echo '    print(now(), "请求 c1 返回")' >> svc/app.py
+  - echo '    print(save_audit("c1"))' >> svc/app.py
+  - echo '    await asyncio.gather(bump(), bump())' >> svc/app.py
+  - echo '    print(now(), "计数", COUNTER["n"])' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo '' >> svc/app.py
+  - echo 'asyncio.run(main())' >> svc/app.py
+  - echo '0.0s 心跳' > crash.log
+  - echo '0.0s 请求 c1 进来' >> crash.log
+  - echo '2.0s 请求 c1 返回' >> crash.log
+  - echo '<coroutine object save_audit at 0x7f4a0c1d2e30>' >> crash.log
+  - 'echo "RuntimeWarning: coroutine ''save_audit'' was never awaited" >> crash.log'
+  - echo '    print(save_audit("c1"))' >> crash.log
+  - 'echo ''RuntimeWarning: Enable tracemalloc to get the object allocation traceback'' >> crash.log'
+  - echo '2.0s 计数 1' >> crash.log
+  - echo '2.0s 心跳' >> crash.log

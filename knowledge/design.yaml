@@ -182,3 +182,239 @@ nodes:
     - id: design.arch.abstraction-coupling
       kind: required
       by: 20260930-150622-design-01-ousterhout-r2
+  design.arch.dependency:
+    title: dependency（依赖）
+    desc: 一个函数、模块或对象「知道或需要」另一个，例如 import 它、调用它；这些依赖连成一张图。
+    kind: concept
+  design.arch.abstraction:
+    title: abstraction（抽象）
+    desc: 把一项任务交给一个定义清楚的对象或函数之后形成的简化接口：调用方只知道名字、参数和返回值。
+    kind: concept
+    misconceptions:
+      functions_are_abstractions:
+        desc: 以为把代码包进函数、换个名字就叫抽象，不看它挡住了哪些细节
+        by: 20261005-144030-design-02-layers-q
+  design.arch.layered-architecture:
+    title: layered architecture（分层架构）
+    desc: 把代码按角色分成界面层 / 业务逻辑层 / 数据存取层，并规定每层只依赖它下面那一层的结构方式。
+    kind: concept
+    requires:
+    - id: design.arch.dependency
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      layer_by_return_type:
+        desc: 用「函数返回的是什么类型」判断分层对不对，以为返回 dict 就说明分层正确
+        by: 20261005-144030-design-02-layers-q
+      business_function_is_ui:
+        desc: 把拼业务内容的函数当成界面层，以为只要不碰网页/按钮就不是业务规则
+        by: 20261005-144030-design-02-layers-q
+      no_ui_no_layering:
+        desc: 以为没有界面层（UI）就不存在分层问题、也就谈不上谁知道了不该知道的
+        by: 20261005-144030-design-02-layers-q
+      end_to_end_function_is_simplest:
+        desc: 以为一个函数从头做到尾、不跨文件，读起来顺就是好设计
+        by: 20261005-144030-design-02-layers-q
+  design.arch.big-ball-of-mud:
+    title: big ball of mud（大泥球）
+    desc: 依赖失控后的反模式：几乎什么都和什么耦合，改一处不知道会弄坏哪里；它是软件系统默认滑向的状态。
+    kind: concept
+    requires:
+    - id: design.arch.dependency
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+  design.arch.coupling:
+    title: coupling and cohesion（耦合与内聚）
+    desc: 耦合指两个组件相互关联到改一个可能弄坏另一个；内聚指被耦合的几个部分确实在做同一件事。
+    kind: concept
+    requires:
+    - id: design.arch.dependency
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      one_function_means_low_coupling:
+        desc: 以为一个函数把事情全做完、调用方什么都不用知道，就叫耦合低
+        by: 20261005-144030-design-02-layers-q
+      same_behavior_same_coupling:
+        desc: 以为两个版本做的事一样，耦合就一样
+        by: 20261005-144030-design-02-layers-q
+      shorter_means_lower_coupling:
+        desc: 用代码行数/函数多少判断耦合高低
+        by: 20261005-144030-design-02-layers-q
+  design.arch.domain-model:
+    title: domain model（领域模型）
+    desc: 用代码把业务领域建模出来的那部分代码，通常由实体、值对象和领域服务组成，尽量不依赖数据库和 web 框架。
+    kind: concept
+    requires:
+    - id: design.arch.layered-architecture
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      domain_model_is_dict:
+        desc: 以为用 dict 装业务数据就等于有了领域模型
+        by: 20261005-144030-design-02-layers-q
+  design.domain.entity:
+    title: entity（实体）
+    desc: 领域模型里按身份比较的那类对象：身份相同就是同一个东西，属性变了也还是它。
+    kind: concept
+    requires:
+    - id: design.arch.domain-model
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+  design.domain.value-object:
+    title: value object（值对象）
+    desc: 领域模型里没有身份、按值比较的那类对象，内容一样就相等，通常做成不可变的。
+    kind: concept
+    requires:
+    - id: design.arch.domain-model
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+  design.domain.magic-value:
+    title: magic value / sentinel value（魔法值 / 哨兵值）
+    desc: 直接写死在代码里的普通数据值（如字符串 "current"、数字 -1），用来表达一个业务概念，却没有任何地方检查它的拼写和取值范围。
+    kind: concept
+    requires:
+    - id: design.arch.domain-model
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      magic_value_is_constant:
+        desc: 以为把写死的值提成常量（如 DEFAULT_TEACHER_ID = "default"）就不是魔法值了
+        by: 20261005-144030-design-02-layers-q
+  design.arch.dip:
+    title: dependency inversion principle（DIP）
+    desc: 一条设计原则：高层模块不应依赖低层模块，两者都应依赖抽象；抽象不应依赖细节，细节应依赖抽象。
+    kind: concept
+    requires:
+    - id: design.arch.abstraction
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    - id: design.arch.layered-architecture
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      arrow_always_downward:
+        desc: 以为只要箭头从上层（app）指向下层（adapters）就是对的，不看接口定义在哪一侧
+        by: 20261005-144030-design-02-layers-q
+  design.arch.ports-and-adapters:
+    title: ports and adapters（端口与适配器）
+    desc: 端口是应用与它想屏蔽掉的外部事物之间的接口，适配器是这个接口背后的具体实现；hexagonal / onion / clean architecture 说的是同一件事。
+    kind: concept
+    requires:
+    - id: design.arch.dip
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      adapter_depending_on_port_is_cycle:
+        desc: 以为适配器 import 高层定义的端口是循环依赖
+        by: 20261005-144030-design-02-layers-q
+  design.arch.repository-pattern:
+    title: Repository pattern
+    desc: 对持久化存储的一层抽象：提供 add() / get() / list() 这类方法，让调用方以为数据都在内存里的一个集合中。
+    kind: concept
+    requires:
+    - id: design.arch.dip
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    - id: design.arch.domain-model
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+  design.testing.fake:
+    title: fake（测试替身）
+    desc: 能在测试里替代真实现的一个可工作的实现（比如用内存里的 dict 代替数据库），只为测试而设计。
+    kind: concept
+    requires:
+    - id: design.arch.abstraction
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      fake_faster_proves_sql:
+        desc: 以为 fake 版测试跑得快，就更证明 SQL 写对了
+        by: 20261005-144030-design-02-layers-q
+      fake_replaces_integration:
+        desc: 以为有了 fake 的单元测试就不需要真数据库的集成测试
+        by: 20261005-144030-design-02-layers-q
+  design.lab.studykit-cli:
+    title: 练习场 CLI：python -m studykit.entrypoints.cli
+    desc: 练习场里的命令行入口：--store 选这次用哪个适配器，子命令 start / record / show / list 操作复习会话。
+    kind: skill
+    requires:
+    - id: design.arch.repository-pattern
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      cli_reads_any_store:
+        desc: 以为 `--store` 只是个无关紧要的小开关，换一个 store 也能读到另一个 store 存的数据
+        by: 20261005-144030-design-02-layers-q
+  design.service.service-layer:
+    title: service layer（服务层 / 应用服务 / 用例层）
+    desc: 应用对外的用例入口：取对象、检查请求、调用领域模型、把改动存回去，自己不写业务规则。
+    kind: concept
+    requires:
+    - id: design.arch.repository-pattern
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      service_layer_is_entrypoint:
+        desc: 以为离用户最近的入口就是服务层，业务规则放入口挺好
+        by: 20261005-144030-design-02-layers-q
+  design.arch.project-layout:
+    title: 按层组织目录：domain / app / adapters / entrypoints
+    desc: 把文件放进 domain、app（或 service_layer）、adapters、entrypoints、tests 这些子目录，目录名本身就是「这里放哪一类对象」的提示。
+    kind: skill
+    requires:
+    - id: design.arch.ports-and-adapters
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    - id: design.service.service-layer
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      move_connect_only:
+        desc: 以为把 `sqlite3.connect` 挪个地方（比如挪到服务层）就算分好层了
+        by: 20261005-144030-design-02-layers-q
+  design.di.dependency-injection:
+    title: dependency injection（DI，依赖注入）
+    desc: 一个组件需要的依赖不由它自己在内部创建，而是从外面作为参数传进来，默认值是生产用的真实现。
+    kind: concept
+    requires:
+    - id: design.arch.abstraction
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    - id: design.testing.fake
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      global_singleton_in_domain:
+        desc: 以为在某个模块顶层造一个全局对象、大家 import 它，就等于把依赖装好了
+        by: 20261005-144030-design-02-layers-q
+  design.di.implicit-vs-explicit:
+    title: implicit versus explicit dependencies（隐式依赖 vs 显式依赖）
+    desc: 隐式依赖是内部直接 import 具体实现、测试靠 monkeypatch 换；显式依赖是把依赖写成参数，类型提示指向抽象。
+    kind: concept
+    requires:
+    - id: design.di.dependency-injection
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    - id: design.testing.fake
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      constructing_inside_is_fine:
+        desc: 以为在函数里自己造依赖只是「用起来方便」，看不出它把依赖藏起来了
+        by: 20261005-144030-design-02-layers-q
+  design.di.composition-root:
+    title: composition root / bootstrap script（装配点 / bootstrap 脚本）
+    desc: 程序启动时集中创建依赖、把它们组装成一个可运行应用的那一个地方。
+    kind: concept
+    requires:
+    - id: design.di.dependency-injection
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    - id: design.di.implicit-vs-explicit
+      kind: required
+      by: 20260930-150011-design-02-layers-r1
+    misconceptions:
+      each_entrypoint_news_its_own:
+        desc: 以为每个入口各造一份依赖更简单清楚，反正就那么一行
+        by: 20261005-144030-design-02-layers-q

@@ -731,3 +731,214 @@ nodes:
     - id: net.transport.aimd
       kind: required
       by: 20260929-001754-net-03-tcp-r2
+  net.realtime.push:
+    title: real-time updates（实时更新）
+    desc: 事件一发生服务器就要尽快把它送到客户端的一类需求（服务器推送），与请求-响应相对
+    kind: concept
+    requires:
+    - id: net.http.http
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.persistent
+      kind: helpful
+      by: 20261009-113643-net-04-sse-r4
+  net.realtime.polling:
+    title: polling（轮询）
+    desc: 客户端按固定间隔反复发 HTTP 请求问有没有新数据（pull），以及它为什么不扩展
+    kind: concept
+    requires:
+    - id: net.http.get
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    misconceptions:
+      sse_is_polling:
+        desc: 以为 SSE 也是浏览器隔一会儿回来问一次，而不是服务器在一条开着不结束的响应里往下写
+        by: 20261009-173232-net-04-sse-q
+      pubsub_is_polling:
+        desc: 把跨机器的消息送达当成「每台服务器定时查一次数据库」的轮询
+        by: 20261009-173232-net-04-sse-q
+  net.realtime.sse:
+    title: Server-Sent Events (SSE)
+    desc: 在一条不结束的 HTTP 响应里分块推多条消息、方向只有服务器→客户端的规范
+    kind: concept
+    requires:
+    - id: net.http.http
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.headers
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.transport.tcp
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.persistent
+      kind: helpful
+      by: 20261009-113643-net-04-sse-r4
+    misconceptions:
+      sse_not_http:
+        desc: 以为 SSE 是独立于 HTTP 的另一种协议，不是一条一直开着的 HTTP 响应
+        by: 20261009-173232-net-04-sse-q
+      header_is_message:
+        desc: 把响应开头的 HTTP 首部（状态行、Content-Type 等）也当成一条推过来的消息数进去
+        by: 20261009-173232-net-04-sse-q
+      data_lines_join_across_events:
+        desc: 把紧挨着的两条 `data:` 当成同一条消息（不看中间那条空行分隔）
+        by: 20261009-173232-net-04-sse-q
+  net.realtime.sse_last_event_id:
+    title: Last-Event-ID
+    desc: 浏览器 SSE 自动重连时带的请求头，值是收到过的最后一条事件的 ID，服务器据此补发
+    kind: term
+    requires:
+    - id: net.realtime.sse
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.headers
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    misconceptions:
+      last_event_id_is_next:
+        desc: 以为重连请求头里带的是「下一条期望收到的 id」，而不是「最后收到的那条 id」
+        by: 20261009-173232-net-04-sse-q
+      resend_includes_last:
+        desc: 以为补发要把最后收到的那条本身再补一遍
+        by: 20261009-173232-net-04-sse-q
+      reconnect_uses_conditional_get:
+        desc: 把条件 GET 的请求头 If-Modified-Since 当成 SSE 重连时带的请求头
+        by: 20261009-173232-net-04-sse-q
+      no_resend_cap:
+        desc: 以为按 Last-Event-ID 就该一条不漏地全量补发，补发越多越好，设上限就是丢消息
+        by: 20261009-173232-net-04-sse-q
+      cap_by_client:
+        desc: 以为补发条数的上限由客户端在重连请求里决定，服务器自己没有别的办法
+        by: 20261009-173232-net-04-sse-q
+      resend_cap_is_about_deletion:
+        desc: 以为全量补发的代价只来自消息被删，只要不删就没有代价
+        by: 20261009-173232-net-04-sse-q
+  net.realtime.websocket:
+    title: WebSocket
+    desc: 通过 HTTP 升级建立、跑在一条 TCP 连接之上的双向持久连接协议
+    kind: concept
+    requires:
+    - id: net.transport.tcp
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.http
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.headers
+      kind: helpful
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.cookie
+      kind: helpful
+      by: 20261009-113643-net-04-sse-r4
+  net.realtime.ws_handshake:
+    title: WebSocket handshake（握手）
+    desc: 带 Upgrade 头的 HTTP 请求 + 101 Switching Protocols 响应，之后同一条 TCP 连接改说 WebSocket
+    kind: concept
+    requires:
+    - id: net.realtime.websocket
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.status_code
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.cookie
+      kind: helpful
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.http.headers
+      kind: helpful
+      by: 20261009-113643-net-04-sse-r4
+    misconceptions:
+      accept_is_key_copy:
+        desc: 以为 Sec-WebSocket-Accept 就是把请求里的 Sec-WebSocket-Key 原样抄回来
+        by: 20261009-173232-net-04-sse-q
+  net.realtime.ws_message:
+    title: WebSocket message（消息）与 ws.send()
+    desc: 握手后双方在连接上互发的数据单元，格式不限（常用 JSON），浏览器端用 ws.send() 发一条
+    kind: skill
+    requires:
+    - id: net.realtime.ws_handshake
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+  net.realtime.ws_conn_state:
+    title: WebSocket 服务器持有的连接状态
+    desc: 服务器内存里维护的「谁连在哪条连接上」的映射，重启或多机扩展时会被打破
+    kind: concept
+    requires:
+    - id: net.realtime.websocket
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.realtime.lb
+      kind: helpful
+      by: 20261009-113643-net-04-sse-r4
+    misconceptions:
+      conn_map_storable_in_db:
+        desc: 以为把「用户→连接」的映射写进数据库就能扛住重启和多机，不知道连接本身是那个进程里的资源
+        by: 20261009-173232-net-04-sse-q
+      direct_socket_to_other_machine:
+        desc: 以为另一台服务器能直接拿到并写进存在某台机器上的那条连接
+        by: 20261009-173232-net-04-sse-q
+  net.realtime.lb:
+    title: load balancer（负载均衡器）与 least connections
+    desc: 决定每个请求或连接交给哪台后端服务器的组件；持久连接服务常用 least connections 分发
+    kind: concept
+    requires:
+    - id: net.http.http
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.transport.tcp
+      kind: helpful
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.realtime.ws_conn_state
+      kind: helpful
+      by: 20261009-113643-net-04-sse-r4
+    misconceptions:
+      lb_forwards_messages:
+        desc: 以为负载均衡器知道谁连在哪台机器上，会把业务消息转发给对应的那台机器
+        by: 20261009-173232-net-04-sse-q
+      sticky_solves_restart:
+        desc: 以为让负载均衡器把同一个用户固定分到同一台机器，就同时解决了重启丢连接的问题
+        by: 20261009-173232-net-04-sse-q
+  net.realtime.sse_scale:
+    title: pub/sub（发布/订阅）与分区广播
+    desc: 发布者往 channel 发、所有订阅者都收到；多台 realtime 服务器靠它把消息送到别人机器上的连接
+    kind: concept
+    requires:
+    - id: net.realtime.sse
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.realtime.lb
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.realtime.ws_conn_state
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+  net.realtime.deploy_reconnect:
+    title: 长连接的断线与重新部署
+    desc: 客户端网络变化、应用进后台、服务器重启或滚动部署都会切断长连接，必须设计重连与补数据
+    kind: concept
+    requires:
+    - id: net.realtime.sse_last_event_id
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.realtime.ws_conn_state
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+  net.realtime.sse_vs_ws:
+    title: SSE vs WebSocket（怎么选）
+    desc: 按通信方向和读/写比例选，而不是看哪个更新、更厉害
+    kind: concept
+    requires:
+    - id: net.realtime.sse
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.realtime.websocket
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    - id: net.realtime.deploy_reconnect
+      kind: required
+      by: 20261009-113643-net-04-sse-r4
+    misconceptions:
+      ws_always_better:
+        desc: 以为 WebSocket 更新更强，只要做实时就该选它，不按通信方向和读写比判断
+        by: 20261009-173232-net-04-sse-q

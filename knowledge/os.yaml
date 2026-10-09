@@ -1,0 +1,501 @@
+# 知识图（D-020、D-047）：节点 + 先修关系。状态不写在这里，由证据算出（study.py kg）。
+# requires 每条：id、kind（required 必须先会 / helpful 先会更好）、by（谁说的：运行 id 或 learner）。
+# misconceptions：常见误解 id → desc（说明）、by（谁提的）；题目的得分点用它说明错在哪（D-056）。
+topic: os
+nodes:
+  os.process.register:
+    title: Register（寄存器）
+    desc: 处理器内部用来暂存数据和地址的一小块存储，读写极快但数量很少。
+    kind: term
+  os.process.program_counter:
+    title: Program counter（程序计数器）
+    desc: 处理器里的一个 register，存着下一条要执行的指令在内存里的地址。
+    kind: term
+    requires:
+    - id: os.process.register
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+  os.process.thread:
+    title: Thread of control（线程）
+    desc: 一条执行流的全部状态：program counter、register、execution flags 和它自己的 stack。
+    kind: concept
+    requires:
+    - id: os.process.program_counter
+      kind: helpful
+      by: 20261008-143935-os-01-process-r1
+    - id: os.process.register
+      kind: helpful
+      by: 20261008-143935-os-01-process-r1
+    misconceptions:
+      pc_not_per_thread:
+        desc: 把 program counter 当成 core 上不属于任何线程的硬件寄存器，以为被换下的线程就没有 PC 值可存
+        by: 20261009-163650-os-01-process-q
+      threads_share_registers:
+        desc: 以为同一个进程里的线程共用一份 register 和 program counter
+        by: 20261009-163650-os-01-process-q
+  os.process.time_multiplexing:
+    title: Time multiplexing（按时间复用硬件）
+    desc: 让一个物理 core 上轮流跑若干条线程，从而产生「多个处理器同时运行」这一假象的机制。
+    kind: concept
+    requires:
+    - id: os.process.thread
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+  os.process.tcb:
+    title: Thread Control Block（TCB，线程控制块）
+    desc: 内核内存里存放一条线程不在处理器上时的处理器状态的数据结构，存它的 program counter、stack pointer 和其余 register。
+    kind: term
+    requires:
+    - id: os.process.thread
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.process.time_multiplexing
+      kind: helpful
+      by: 20261008-143935-os-01-process-r1
+  os.process.context_switch:
+    title: Context switch（上下文切换）
+    desc: 把当前线程的处理器状态存进它的 TCB、再从另一条线程的 TCB 把状态载入、然后回去继续执行那一条线程的过程。
+    kind: concept
+    requires:
+    - id: os.process.tcb
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+  os.mem.address_space:
+    title: Address space（地址空间）
+    desc: 处理器能访问的一组地址以及和这些地址关联的状态，典型布局分成 code、static data、stack、heap 四段。
+    kind: concept
+    requires:
+    - id: os.process.thread
+      kind: helpful
+      by: 20261008-143935-os-01-process-r1
+    misconceptions:
+      pc_in_stack:
+        desc: 以为 program counter 存在线程自己的栈里，而不是换下时存进 TCB
+        by: 20261009-163650-os-01-process-q
+      globals_locals_swapped:
+        desc: 把文件最外层定义的全局变量和函数里的局部变量弄反，以为全局变量住在栈上、局部变量住在 static data 段
+        by: 20261009-163650-os-01-process-q
+      stack_heap_swapped:
+        desc: 把栈和堆弄反：以为函数里的局部变量住在 heap，而运行时创建的大块数据住在 stack
+        by: 20261009-163650-os-01-process-q
+      runtime_data_as_static:
+        desc: 以为程序跑到一半才创建出来的大块数据也住在 static data 段（因为它活得很久）
+        by: 20261009-163650-os-01-process-q
+  os.process.protection:
+    title: Protection（保护）
+    desc: 操作系统用硬件机制限制每个执行体只能访问属于自己的资源。
+    kind: concept
+    requires:
+    - id: os.process.thread
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.mem.address_space
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+  os.mem.page:
+    title: Page（页）
+    desc: 地址空间被切成的等长块；物理内存被切成同样大小、叫 frame（帧）的块，任何 page 都能放进任何 frame。
+    kind: term
+    requires:
+    - id: os.mem.address_space
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+  os.mem.page_table:
+    title: Page table（页表）
+    desc: 硬件用来做地址翻译的表：把程序发出的地址（virtual address）换成内存条上真实的地址（physical address）。
+    kind: concept
+    requires:
+    - id: os.mem.address_space
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.mem.page
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+  os.process.process:
+    title: Process（进程）
+    desc: 一个带受限权限的执行环境：一块受保护的地址空间加上一条或多条线程，另外还带着它打开的文件等资源。
+    kind: concept
+    requires:
+    - id: os.process.thread
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.mem.address_space
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.mem.page_table
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    misconceptions:
+      shared_across_processes:
+        desc: 以为不同进程里同名的模块级变量是同一份数据，多个 worker 能互相看到并改写
+        by: 20261009-163650-os-01-process-q
+      db_lock_confusion:
+        desc: 把「状态只存在某一个进程的内存里」误判成数据库并发锁的问题
+        by: 20261009-163650-os-01-process-q
+      global_var_recycled:
+        desc: 以为模块最外层的全局变量会在函数返回时被回收，所以放进函数里更安全
+        by: 20261009-163650-os-01-process-q
+  os.process.pid:
+    title: PID（进程号）
+    desc: 操作系统给每个进程分配的编号；程序里用 os.getpid() 读到当前进程的编号。
+    kind: term
+    requires:
+    - id: os.process.process
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+  os.process.multithread:
+    title: Multi-threaded process（多线程进程）
+    desc: 在一个受保护的地址空间里放多条线程：每条线程有自己的 stack 和一组 register，而 code、global data、heap 由进程里所有线程共享。
+    kind: concept
+    requires:
+    - id: os.process.process
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.process.tcb
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    misconceptions:
+      local_var_shared:
+        desc: 以为函数体里的局部变量是所有线程共享的，两条线程会互相覆盖它
+        by: 20261009-163650-os-01-process-q
+      all_shared_in_process:
+        desc: 以为同一个进程里的东西全部共享，连函数里的局部变量也是
+        by: 20261009-163650-os-01-process-q
+      globals_per_thread:
+        desc: 以为模块级的全局字典每条线程各有一份，线程之间互不影响
+        by: 20261009-163650-os-01-process-q
+  os.process.dual_mode:
+    title: Dual mode operation（双模式运行）
+    desc: 处理器硬件提供的至少两种执行模式——user mode 和 kernel mode——某些操作只允许在 kernel mode 下做，它是整个保护模型的硬件基础。
+    kind: concept
+    requires:
+    - id: os.process.process
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.mem.page_table
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    misconceptions:
+      all_entries_program_initiated:
+        desc: 以为进内核的三个入口都是程序主动发起的，区别只在请求的服务不同
+        by: 20261009-163650-os-01-process-q
+      timer_is_exception:
+        desc: 把定时器中断当成 exception，以为凡是发生在处理器内部的事都是 exception
+        by: 20261009-163650-os-01-process-q
+      user_handles_interrupt:
+        desc: 以为定时器中断后不用切进 kernel mode，用户态自己就能处理
+        by: 20261009-163650-os-01-process-q
+  os.process.interrupt_vector:
+    title: Interrupt vector（中断向量表）
+    desc: 内核启动时填好的一张表，把每个中断号映射到对应处理程序的入口。
+    kind: term
+    requires:
+    - id: os.process.dual_mode
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    misconceptions:
+      ivt_is_page_table:
+        desc: 把中断向量表当成页表，以为地址翻译和找中断处理程序靠的是同一张表
+        by: 20261009-163650-os-01-process-q
+  os.process.pcb:
+    title: Process Control Block（PCB，进程控制块）
+    desc: 操作系统里表示一个进程的数据结构，保存这个进程的状态，其中包含它所有线程的 TCB。
+    kind: term
+    requires:
+    - id: os.process.process
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.process.tcb
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    misconceptions:
+      pcb_per_thread:
+        desc: 以为每条线程各有一个 PCB
+        by: 20261009-163650-os-01-process-q
+      shared_tcb:
+        desc: 以为同一个进程里的线程共用一个 TCB
+        by: 20261009-163650-os-01-process-q
+      pcb_created_on_first_switch:
+        desc: 以为 PCB 是线程第一次被换下 core 时才创建的
+        by: 20261009-163650-os-01-process-q
+  os.process.process_switch:
+    title: Process switch between user and kernel mode（在用户态与内核态之间换进程）
+    desc: 从用户态运行到换成另一个进程运行：内核装载进程 → return to user → 定时器中断回到内核 → 保存当前线程状态进 TCB → 载入另一条线程的 TCB → 再 return to user。
+    kind: skill
+    requires:
+    - id: os.process.dual_mode
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.process.tcb
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    - id: os.process.pcb
+      kind: required
+      by: 20261008-143935-os-01-process-r1
+    misconceptions:
+      load_before_save:
+        desc: 以为换线程时可以先把新线程的 register 载入，再保存旧线程的，看不出会覆盖
+        by: 20261009-163650-os-01-process-q
+      register_to_page_table:
+        desc: 把 TCB 和 page table 搞混，以为线程的 register 要存进页表才能找回来
+        by: 20261009-163650-os-01-process-q
+      no_register_reload:
+        desc: 以为 register 一直留在 core 里，return to user 之前不用重新载入
+        by: 20261009-163650-os-01-process-q
+  os.process.resident:
+    title: resident / suspended（驻留 / 挂起）
+    desc: 描述一个线程的处理器状态此刻在哪里：装在寄存器里就是 resident，放在内存里就是 suspended。
+    kind: concept
+    requires:
+    - id: os.process.thread
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.register
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.tcb
+      kind: helpful
+      by: 20261009-164819-os-02-thread-r2
+  os.process.execution_flags:
+    title: execution flags（执行标志位）
+    desc: 处理器里保存上一条运算结果性质的一小组 1 位寄存器，属于线程执行上下文的一部分，条件分支要看它。
+    kind: concept
+    requires:
+    - id: os.process.register
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.context_switch
+      kind: helpful
+      by: 20261009-164819-os-02-thread-r2
+  os.process.thread_shared_state:
+    title: threads share the address space（线程共享地址空间）
+    desc: 同一进程里的线程共用这个进程的 address space 和 IO 资源，只有 PC、寄存器、栈指针这几样按线程分开。
+    kind: concept
+    requires:
+    - id: os.mem.address_space
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.thread
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.multithread
+      kind: helpful
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.mem.page_table
+      kind: helpful
+      by: 20261009-164819-os-02-thread-r2
+  os.process.multithread_motivation:
+    title: parallelism / concurrency（并行 / 并发：一个进程放多个线程的两个理由）
+    desc: 在一个进程里放多个线程的两类理由：有多个核时同时推进同一件事，或者大多数线程在睡觉、各自负责一类事件。
+    kind: concept
+    requires:
+    - id: os.process.multithread
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.thread_shared_state
+      kind: helpful
+      by: 20261009-164819-os-02-thread-r2
+  os.process.kernel_thread:
+    title: kernel thread（内核线程）
+    desc: 内核里与一个用户线程配对的那份内核状态：该线程的 TCB 加上一个 kernel stack，用来执行它的 system call、中断和 trap 处理。
+    kind: concept
+    requires:
+    - id: os.process.tcb
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.dual_mode
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.context_switch
+      kind: helpful
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.thread
+      kind: helpful
+      by: 20261009-164819-os-02-thread-r2
+  os.process.kernel_stack:
+    title: kernel stack（内核栈）
+    desc: 线程在内核态运行时使用的栈；进入内核的第一件事就是切到这个栈，并把用户态的 PC 和 stack pointer 存在它上面。
+    kind: concept
+    requires:
+    - id: os.process.kernel_thread
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.tcb
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+  os.process.thread_state:
+    title: thread state and yield（线程状态与让出 CPU）
+    desc: 内核给每个线程维护的状态标签（running / ready / waiting），以及线程被放回 ready queue、调度器挑下一个线程的过程。
+    kind: concept
+    requires:
+    - id: os.process.tcb
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.context_switch
+      kind: required
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.pcb
+      kind: helpful
+      by: 20261009-164819-os-02-thread-r2
+    - id: os.process.interrupt_vector
+      kind: helpful
+      by: 20261009-164819-os-02-thread-r2
+  os.sync.synchronization:
+    title: synchronization（同步）
+    desc: 用原子操作让多个线程在共享数据上互相配合、使程序行为正确的一组技术，解法里一定包含「等」。
+    kind: concept
+    requires:
+    - id: os.process.thread_shared_state
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.process.multithread
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.atomic_operation:
+    title: atomic operation（原子操作）
+    desc: 要么完整执行完、要么完全没执行的动作，中途不能被别的线程打断。
+    kind: concept
+    requires:
+    - id: os.sync.synchronization
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.critical_section:
+    title: critical section（临界区）
+    desc: 被 acquire 和 release 包起来、需要当作一个原子操作来执行的共享数据访问。
+    kind: concept
+    requires:
+    - id: os.sync.atomic_operation
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.lock:
+    title: lock（锁）/ acquire / release
+    desc: 提供两个原子操作的同步对象：acquire 等到锁可用并占用它，release 释放它。
+    kind: concept
+    requires:
+    - id: os.sync.atomic_operation
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.critical_section
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.mutual_exclusion:
+    title: mutual exclusion（互斥）
+    desc: 同一时刻只允许一个线程进入某个临界区的约束。
+    kind: concept
+    requires:
+    - id: os.sync.lock
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.critical_section
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.sleep_wake:
+    title: sleep / wakeup（挂起与唤醒）
+    desc: 挂起是内核把一个线程从 CPU／就绪队列上撤下来、状态改为 waiting、放进某个等待队列；唤醒是把它移回就绪队列。
+    kind: concept
+    requires:
+    - id: os.process.thread_state
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.process.kernel_thread
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.lock
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.lock_guard:
+    title: lock guard（锁的守卫）
+    desc: 把锁的释放绑定在代码块／作用域退出上的做法：无论正常返回、出错返回还是抛异常，锁都会释放。
+    kind: skill
+    requires:
+    - id: os.sync.lock
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.critical_section
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.spin_wait:
+    title: busy waiting / spin（自旋、忙等）
+    desc: 线程不挂起，而是在循环里反复检查条件来等条件成立，等待期间一直占着 CPU。
+    kind: concept
+    requires:
+    - id: os.sync.lock
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.bounded_buffer:
+    title: bounded buffer（有界缓冲区）/ producer-consumer
+    desc: 一个固定容量的缓冲区加一组生产者和消费者：满时生产者必须等，空时消费者必须等。
+    kind: concept
+    requires:
+    - id: os.sync.critical_section
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.spin_wait
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.semaphore:
+    title: semaphore（信号量）/ P / V (down / up)
+    desc: 带非负整数值的同步对象：P 等到值变正再把它减 1，V 把值加 1 并唤醒一个在 P 里等待的线程。
+    kind: term
+    requires:
+    - id: os.sync.lock
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.atomic_operation
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.semaphore_bounded_buffer:
+    title: semaphores for producer-consumer（用 semaphore 实现生产者-消费者）
+    desc: 每条约束配一个 semaphore：empty 记空位、full 记条目、mutex 保护入队出队。
+    kind: skill
+    requires:
+    - id: os.sync.semaphore
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.bounded_buffer
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.deadlock:
+    title: deadlock（死锁）
+    desc: 两个或多个线程各自握着对方需要的东西、又都在等对方放开，于是谁也无法继续的状态。
+    kind: concept
+    requires:
+    - id: os.sync.semaphore
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.spin_wait
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.sleep_wake
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.condition_variable:
+    title: condition variable（条件变量）
+    desc: 一个线程队列：线程在临界区里发现条件不满足时，把自己放进这个队列并睡下，等别人改变条件后把它唤醒。
+    kind: term
+    requires:
+    - id: os.sync.lock
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.critical_section
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.monitor:
+    title: monitor（管程）
+    desc: 「一个锁加零个或多个 condition variable」组成的同步结构，用来管理对共享数据的并发访问。
+    kind: concept
+    requires:
+    - id: os.sync.lock
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+    - id: os.sync.condition_variable
+      kind: required
+      by: 20261009-172206-os-03-sync-r2
+  os.sync.mesa_semantics:
+    title: Mesa semantics / Hoare semantics
+    desc: Mesa 语义规定 signal 只把等待者移到就绪队列，被唤醒的线程要重新抢到锁、重新检查条件才能继续；Hoare 语义把锁和 CPU 立刻交给被唤醒者。
+    kind: concept
+    requires:
+    - id: os.sync.condition_variable
+      kind: required
+      by: 20261009-172206-os-03-sync-r2

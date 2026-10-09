@@ -1,0 +1,160 @@
+schema_version: 1
+unit: net-04-sse
+title: SSE 与 WebSocket：服务器怎么主动推数据 · 单元题
+source: net-04-sse 课程页（出题 agent，D-041）
+questions:
+- id: q1
+  checker: choice
+  concept: net.realtime.sse
+  level: 2
+  prompt: '下面是 nanoteacher 的 `GET /chats/42/stream` 返回的一段真实响应（空行照原样留着）：
+
+
+    ```
+
+    HTTP/1.1 200 OK
+
+    Content-Type: text/event-stream
+
+    Cache-Control: no-cache
+
+    Connection: keep-alive
+
+
+    id: 1204
+
+    data: {"id": 1204, "user": "lin", "message": "来了"}
+
+
+    id: 1205
+
+    data: {"id": 1205, "user": "momo", "message": "刚进来"}
+
+
+    id: 1206
+
+    data: {"id": 1206, "user": "kai", "message": "回放呢"}
+
+
+    id: 1207
+
+    data: {"id": 1207, "user": "lin", "message": "我也想问"}
+
+
+    ```
+
+
+    这段响应一共推了几条消息？其中最后一条消息的 id 是几？'
+  options:
+  - 4 条消息，最后一条的 id 是 1207
+  - 5 条消息，最后一条的 id 是 1207
+  - 3 条消息，最后一条的 id 是 1206
+  - 1 条消息，最后一条的 id 是 1207
+- id: q2
+  checker: choice
+  concept: net.realtime.sse
+  level: 2
+  prompt: 'nanoteacher 有两个端点：`GET /chats/42/stream` 返回 `Content-Type: text/event-stream`，`GET /chats/42/messages` 返回 `Content-Type:
+    application/json`。关于这两段响应，下面哪个说法对？'
+  options:
+  - '`text/event-stream` 那段里每一组 `data:` 行就是一条消息，服务器可以在同一条响应里一条接一条写下去、写几十分钟不结束；`application/json` 那段一次写完就结束。'
+  - '`text/event-stream` 那段走的不是 HTTP，是另一种推送协议；只有 `application/json` 那段才是 HTTP。'
+  - 两段响应本身没有区别，只是浏览器拿到 `text/event-stream` 之后会自己每隔 0.2 秒回来问一次有没有新消息。
+  - '`text/event-stream` 那段里看 `Content-Length` 就知道推了几条消息，它的值就是消息条数。'
+- id: q3
+  checker: fill
+  concept: net.realtime.sse_last_event_id
+  level: 3
+  prompt: 'nanoteacher 的一条 SSE 连接断了几秒又连上了。断线前浏览器最后收到的那个事件是这条，而且它已经渲染到屏幕上了：
+
+
+    ```
+
+    id: 57
+
+    data: {"user": "kai", "message": "开始了"}
+
+
+    ```
+
+
+    服务器上还留着它后面的那些消息，id 一直到 66（id 连续、一条不缺）；66 之后的新消息还没产生。请按顺序把两个空填出来：
+
+
+    （1）服务器应该从消息 ____ 开始补发；
+
+    （2）一共要补发 ____ 条，然后接着推实时流。'
+- id: q4
+  checker: choice
+  concept: net.realtime.sse_last_event_id
+  level: 4
+  prompt: nanoteacher 的一条 SSE 连接断了 3 个小时才重连上。这 3 小时里直播间产生了 12 万条评论，服务器上的消息一条都没删，断线前浏览器最后收到的 id 是 1207。如果服务器照着 `Last-Event-ID`
+    把这 12 万条全量补发出去，下面哪个说法对？
+  options:
+  - 这条连接和浏览器会被一次性灌满（内存和渲染都撑不住），服务器应该给补发设一个上限，比如超出就只补最近的一段、或者让客户端重新拉一份当前状态的快照。
+  - 补发得越多越对：`Last-Event-ID` 就是为了不丢消息，少补一条都算 bug。
+  - 补发条数的上限只能由客户端决定，浏览器在重连请求里带一个条数参数，服务器自己没有别的办法。
+  - 全量补发本来没什么代价，之所以要设上限，只是因为服务器把老消息删掉了。
+- id: q5
+  checker: short
+  concept: net.realtime.ws_handshake
+  level: 4
+  kind: bug
+  prompt: 'AI 给 nanoteacher 写了一段 WebSocket 端点，它回应浏览器的握手请求时，发出去的是这样：
+
+
+    ```
+
+    HTTP/1.1 101 Switching Protocols
+
+    Upgrade: websocket
+
+    Connection: Upgrade
+
+    Sec-WebSocket-Accept: wDqumtseNBJdhkihL6PW7w==
+
+    ```
+
+
+    （这次请求里的 `Sec-WebSocket-Key` 正好就是 `wDqumtseNBJdhkihL6PW7w==`。）
+
+
+    浏览器会接受这个握手、把连接切成 WebSocket 吗？指出哪一行有问题，并说出这个值应该怎么来。'
+- id: q6
+  checker: choice
+  concept: net.realtime.ws_conn_state
+  level: 3
+  kind: project
+  prompt: nanoteacher 用 WebSocket 推消息，服务器进程的内存里存着一张「用户 → 这个用户那条连接」的映射。现在把它扩成 2 台 realtime 服务器（前面加一个负载均衡器），并且要做滚动部署（一台一台换新版本）。下面哪个说法对？
+  options:
+  - 进程一重启，它内存里那张映射连同上面的连接一起没了；用户重连时被负载均衡器分到另一台机器，新机器的映射里没有他，发到老机器上的消息就到不了他。
+  - 已经建立的连接是操作系统维护的，跟服务器进程无关，进程重启后原来那台机器上的用户连接照旧。
+  - 把这张映射从内存搬进 SQLite 就不会坏了，重启后照表里记的连接继续往里推就行。
+  - 加了负载均衡器之后，让同一个用户始终分到同一台机器，重启和多机这两个问题就都解决了。
+- id: q7
+  checker: choice
+  concept: net.realtime.sse_scale
+  level: 4
+  kind: project
+  prompt: nanoteacher 的直播间有 2 台 realtime 服务器。观众 A 的 WebSocket 连在 1 号机上，这时连在 2 号机上的另一位观众发了一条新评论，由 2 号机上的评论服务写了出来。这条评论要怎么才能出现在
+    A 的屏幕上？
+  options:
+  - 2 号机把这条评论 publish（发布）到 pub/sub，1 号机因为订阅了这个频道而收到，再写进自己手里 A 的那条连接。
+  - 2 号机直接把评论写进 A 的那条连接，因为 A 的连接在 pub/sub 里注册过，2 号机拿得到它。
+  - 负载均衡器知道 A 连在哪台机器上，会把这条评论转发给 1 号机。
+  - 1 号机每隔 0.2 秒查一次数据库，查到新评论就推给 A。
+- id: q8
+  checker: short
+  concept: net.realtime.sse_vs_ws
+  level: 4
+  kind: project
+  prompt: 'nanoteacher 要新加两块功能，请分别选 SSE 还是 WebSocket，并给出能检查的理由：
+
+
+    （a）批改进度：学生交上作业后，服务器边跑 AI 批改边把进度一条条推给这个学生的浏览器。整个过程中学生只是看，不需要往服务器写任何东西。
+
+
+    （b）协作评语：同一次作业有几个人同时写评语，每个人都要立刻看到别人正在打的字，自己也在不停地打。
+
+
+    对每一块，说出选哪个、以及理由（用通信方向、读/写比这类可以核对的东西来说，不要用「哪个更新更好」这种说法）。'

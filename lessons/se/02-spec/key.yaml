@@ -1,0 +1,129 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer:
+    - A
+    - C
+    - E
+    parts:
+    - concept: se.spec.precondition
+    - concept: se.spec.precondition
+      misconception: postcondition_as_precondition
+    - concept: se.spec.postcondition
+    - concept: se.spec.method-spec
+      misconception: impl_detail_is_spec
+    - concept: se.spec.postcondition
+    explain: ① 是 precondition（requires clause）：它写的是调用方（客户端）必须先满足什么，这是客户端的义务。② ③ 是 postcondition（effects clause）：它写的是实现必须做出什么效果，是实现者的义务。④
+      只是实现里的一种做法（怎么写循环），不属于 spec——换成 while、换成 for-each 都不影响这条 spec。所以 A、C、E 对；B 把 ② 这类 effects 句子当成了 precondition，D 把实现细节当成了
+      spec。
+  q2:
+    answer:
+    - A
+    - B
+    - D
+    parts:
+    - concept: se.spec.behavioral-equivalence
+      misconception: tie_must_be_first
+    - concept: se.spec.behavioral-equivalence
+    - concept: se.spec.postcondition
+      misconception: sort_modifies_input
+    - concept: se.spec.behavioral-equivalence
+      misconception: sorted_sorts_in_place
+    - concept: se.spec.postcondition
+      misconception: returns_index_not_record
+    explain: spec 只承诺三件事：输入满足 requires 时返回 page 最大的那条记录、并列时返回其中任意一条、不修改 history。A、B、D 都满足这三条（B 的 max 在并列时返回最先出现的那条，D 用 sorted()
+      造了新 list，都没碰调用方的 history）。C 违反了「不修改 history」——list.sort() 是就地排序，直接把调用方传进来的那个 list 改了。E 返回的是下标（一个整数），不是 spec 说的那条记录。两个实现只要在
+      spec 覆盖的输入上给出一样的抽象结果，就能互换；spec 没承诺的事（并列时一定返回哪一条、返回的是不是同一个对象），程序里的代码就不能依赖。
+  q3:
+    answer: B
+    parts:
+    - concept: se.spec.testing-spec
+      misconception: blame_assert_style
+    - concept: se.spec.testing-spec
+    - concept: se.spec.testing-spec
+      misconception: more_cases_fix_invalid_case
+    - concept: se.spec.testing-spec
+      misconception: precondition_violated_must_throw
+    explain: '这个用例传进去的是空 list，而 spec 的 requires 写着「history 里至少有一条记录」。precondition 不成立时，spec 对这次调用没有任何承诺：返回 None、抛异常、返回别的，都在
+      spec 之外。所以 `assert pick_record([]) is None` 断言的不是 spec 里的任何义务，结果绿了不能说明实现对，红了也不能说明实现错。要测这条 spec，得用满足 requires 的输入（比如
+      `[{"page": 1}, {"page": 2}]`），再断言 effects 里承诺的东西。'
+  q4:
+    blanks:
+    - - '[10, 20, 30]'
+      - '[10,20,30]'
+    - - '[10, 20, 30]'
+      - '[10,20,30]'
+    - - '[]'
+    parts:
+    - concept: se.adt.rep-exposure
+      misconception: construction_alias
+    - concept: se.adt.defensive-copy
+      misconception: observer_returns_internal
+    - concept: se.adt.rep-exposure
+      misconception: construction_alias
+    explain: '1. `__init__` 里 `self._pages = pages` 只是给调用方那个 list 起了第二个名字，`src.append(30)` 之后 `h.pages()` 是 `[10, 20, 30]`——这就是表示泄漏：外面动得到里面存的东西。
+
+      2. `pages()` 里写的是 `list(self._pages)`，返回的是一个新 list；往这个新 list 上 append(40) 动不到对象里的那个 list，所以还是 `[10, 20, 30]`。观察者返回拷贝是对的，但只修这一处不够。
+
+      3. `src.clear()` 把两边共享的那个 list 清空了，对象里存的也跟着空了，所以打印 `[]`。修法是在 `__init__` 里也做防御性拷贝：`self._pages = list(pages)`。'
+  q5:
+    answer:
+    - C
+    - E
+    parts:
+    - concept: se.adt.operations
+      misconception: creator_is_mutator
+    - concept: se.adt.operations
+      misconception: observer_is_mutator
+    - concept: se.adt.operations
+    - concept: se.adt.operations
+      misconception: producer_is_mutator
+    - concept: se.adt.operations
+    explain: mutator 的判据是「调用之后，被调用的那个对象自己变了」。`go_to` 改了 `self._page`，`exit_and_report` 改了 `self._exited`（顺带返回一个值不影响它是 mutator），所以是
+      C、E。`__init__` 是 creator：它造出一个新对象，谈不上「调用前就存在的那个对象被改了」。`current_page` 是 observer：只读，不改变对象。`with_page` 是 producer：返回一个同类型的新对象，自己一点没变。注意
+      observer 和 mutator 的签名长得一样（都是取一个对象、返回别的类型或什么都不返回），只能靠「调用后对象自己有没有变」来分。
+  q6:
+    explain: 关键是在两个地方各做一次防御性拷贝：构造时 `self._pages = list(pages)`（不要把调用方那个 list 直接存进来），观察者返回时 `return list(self._pages)`（不要把内部那个
+      list 直接交出去）。只修一处不够：只改 `pages()` 的话，构造之后外部还能通过原来那个 list 改到里面（`src.clear()` 一清，对象里就空了）。另一条路是把内部表示换成不可变的东西（比如存一个 tuple）。还要注意：`_check_rep()`
+      这类检查帮不上这个忙——它只在某个方法被调用、代码跑到它那一步时看一眼内部状态，外面偷偷改的时候根本没有人会去跑检查。
+    solution: "class ReadingHistory:\n    \"\"\"记录看过的页，内部用一个 list 按顺序存页码。\"\"\"\n\n    def __init__(self, pages):\n      \
+      \  self._pages = list(pages)\n\n    def add_page(self, page):\n        self._pages.append(page)\n\n    def last_page(self):\n\
+      \        return self._pages[-1]\n\n    def pages(self):\n        return list(self._pages)\n"
+  q7:
+    answer: C
+    parts:
+    - concept: se.adt.legal-transition
+      misconception: answer_order_creates_state
+    - concept: se.adt.legal-transition
+      misconception: restart_is_illegal
+    - concept: se.adt.legal-transition
+      misconception: only_checked_later_steps
+    - concept: se.adt.legal-transition
+      misconception: restart_is_illegal
+    explain: 从头到尾每一步都要能在转移表里找到。C 的第一步 `结束复习` 发生在初始状态 `未开始` 下——表里没有这条转移，所以整串不合法。A、B、D 每一步都合法：B、D 都用到了 `已结束 + 开始复习 → 复习中` 这条（所以「已结束」不是终点，可以重新开始复习）；A
+      里 `答对` 之后再 `答错` 也还是 `复习中 → 复习中`。
+  q8:
+    rubric:
+    - 写出状态集合是三个状态：未开始、带学中、已退出（0.15）
+    - 写出初始状态是「未开始」（0.1）
+    - 三条操作的合法转移都写对：开始带学把 未开始→带学中、也可从 已退出→带学中；翻页只在 带学中→带学中；退出带学是 带学中→已退出（0.25）
+    - 指出「在不在带学」这个事实有两个独立来源：一个是 cursor（存没存着页码）那条线，一个是聊天历史里推导出「这一轮在带学」那条线；同一个事实应当只有一个来源（source of truth）（0.2）
+    - 改法说出了这两点：把「在不在带学」存成一个显式状态（比如 state 字段），退出时把它写成「已退出」；翻页只在状态是「带学中」时才允许（0.2）
+    - 指出只测「点退出」测不到的原因：退出那一步自己看起来是对的（cursor 清掉了、界面也变了），坏掉的是「退出之后再开一轮对话、再翻页」这一步，它不在这条路径上（0.1）
+    parts:
+    - concept: se.adt.state-machine
+    - concept: se.adt.state-machine
+    - concept: se.adt.legal-transition
+    - concept: se.data.source-of-truth
+      misconception: two_sources_fine
+    - concept: se.adt.invariant
+    - concept: se.spec.testing-spec
+      misconception: single_path_passing_is_enough
+    explain: '状态集合 = {未开始, 带学中, 已退出}，初始状态 = 未开始。合法转移：开始带学: 未开始→带学中、已退出→带学中；翻页: 带学中→带学中；退出带学: 带学中→已退出；其余组合（如 已退出+翻页、未开始+翻页、未开始+退出带学）不存在。
+
+      现在「在不在带学」有两个独立来源：一个是被清空的 cursor 所在的那套「存没存着页码」的判断，一个是聊天历史里推导出来的「这一轮在带学」。同一个事实从两处独立推导，正是「唯一的数据源」被破坏：只要一处没跟上，两处就会各自得出不同的结论。
+
+      改法：把「在不在带学」变成一个显式状态（例如一个 state 字段），退出时把它写成「已退出」（而不是只清 cursor），让「翻页」只在 state 是「带学中」时才允许——这样「已退出之后翻页」在代码里根本走不到，不变量由结构保证，而不是靠人记得。
+
+      只测「点退出」发现不了，是因为退出这一步自己看起来是对的（游标清了、界面也变了）：坏掉的是「退出之后再开一轮对话、再翻页」这一步，它不在这条路径上。要测的是跨界的那一步。'

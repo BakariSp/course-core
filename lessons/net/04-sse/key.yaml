@@ -1,0 +1,116 @@
+# 答案、检查项、rubric：只在服务器端读，不会发给网页
+schema_version: 1
+answers:
+  q1:
+    answer: A
+    parts:
+    - concept: net.realtime.sse
+    - concept: net.realtime.sse
+      misconception: header_is_message
+    - concept: net.realtime.sse
+      misconception: data_lines_join_across_events
+    - concept: net.realtime.polling
+      misconception: sse_is_polling
+    outcome: 1
+    evidence: 答对说明学习者能在一段原始响应里按 `data:`（每组之间用空行隔开）数出推了几条消息、并从 `id:` 行读出最后一条的 id；不会的人会把 HTTP 首部当成一条消息、把挨着的两条 `data:` 当成一条、或者以为一次响应只推一条。
+    explain: 每组之间有一个空行分隔，一组 `id:` + `data:` 是一条消息：一共 4 条，id 依次是 1204、1205、1206、1207，最后一条是 1207。开头那几行是 HTTP 首部（状态行、Content-Type、Cache-Control、Connection），不是消息；数成
+      3 条是把两条相邻的 `data:` 当成了同一条，中间那个空行就是分界。这段响应里没有 `Content-Length`，服务器写下 `text/event-stream` 之后就一直不结束，事先并不知道要推几条。
+  q2:
+    answer: A
+    parts:
+    - concept: net.realtime.sse
+    - concept: net.realtime.sse
+      misconception: sse_not_http
+    - concept: net.realtime.polling
+      misconception: sse_is_polling
+    - concept: net.http.headers
+      misconception: content_length_is_message_size
+    outcome: 1
+    evidence: 答对说明学习者知道 SSE 就是一条一直不结束的普通 HTTP 响应、每条 `data:` 是一推；不会的人会以为它是另一种协议、或者以为它靠浏览器反复发请求。
+    explain: 'SSE 的响应就是一条普通 HTTP 响应：请求照常发出，服务器回 `200 OK` 和 `Content-Type: text/event-stream`，然后不结束，一条一条往响应体里写 `data:`。所以 B（不走
+      HTTP）和 C（靠浏览器反复回来问，那是轮询）都不对。这类响应通常根本没有 `Content-Length`——总长度事先不知道，所以 D 看到的那个数字不是消息条数。'
+  q3:
+    blanks:
+    - - '58'
+      - 58号
+      - 58 号
+    - - '9'
+      - 9条
+      - 九条
+    parts:
+    - concept: net.realtime.sse_last_event_id
+      misconception: resend_includes_last
+    - concept: net.realtime.sse_last_event_id
+    outcome: 2
+    evidence: 答对说明学习者会用「最后收到的 id」推出服务器该从下一条开始补、并数出补发条数；不会的人会从 57 本身开始补（重复推最后一条），或多补 / 少补一条。
+    explain: 浏览器重连时带 `Last-Event-ID`，值就是它最后收到的那条事件的 id（这里是 57），意思是「这条我已经收到了」。所以服务器从 58 开始补，补到当前最后一条 66 为止，一共 58、59、60、61、62、63、64、65、66
+      共 9 条，然后接着推实时流。从 57 开始补会把已经渲染过的那条再推一遍（客户端还要自己去重）。
+  q4:
+    answer: A
+    parts:
+    - concept: net.realtime.sse_last_event_id
+    - concept: net.realtime.sse_last_event_id
+      misconception: no_resend_cap
+    - concept: net.realtime.sse_last_event_id
+      misconception: cap_by_client
+    - concept: net.realtime.sse_last_event_id
+      misconception: resend_cap_is_about_deletion
+    outcome: 2
+    evidence: 答对说明学习者知道补发要有上限，并说出理由（一次性灌太多会压垮连接和浏览器，此时拉一份快照更合适）；不会的人会以为该一条不漏全量补、或者以为上限是客户端的事。
+    explain: 「一条不漏」在断线很短（几百毫秒到几秒）时是对的；断线 3 小时就不一样了：12 万条会一次性写进这条连接，浏览器也要一条条渲染，两边都撑不住。真实做法是服务器给补发设上限，超了就只补最近 N 条、或者告诉客户端「你漏得太多，重新拉一份当前快照」。所以上限是服务器的决定，跟消息删不删是两件事。
+  q5:
+    rubric:
+    - 判定建不起来：浏览器会校验 Sec-WebSocket-Accept，对不上就报错 / 断开，连接不会进入 WebSocket（0.4）
+    - 指出把 Key 原样抄回来不对：Accept 要用请求里的 Sec-WebSocket-Key 拼上一个固定的 GUID 字符串、算 SHA-1 再 base64 得到（不要求背出 GUID 的字面值）（0.4）
+    - '指出其余三行（101 Switching Protocols、Upgrade: websocket、Connection: Upgrade）本身是对的，问题只在 Accept 的值（0.2）'
+    parts:
+    - concept: net.realtime.ws_handshake
+    - concept: net.realtime.ws_handshake
+      misconception: accept_is_key_copy
+    - concept: net.realtime.ws_handshake
+    outcome: 3
+    evidence: 答对说明学习者知道 Sec-WebSocket-Key 是浏览器生成的随机串、服务器要用它算出 Sec-WebSocket-Accept 让浏览器校验；不会的人会以为 Accept 就是把 Key 抄回来，看不出这段握手会在浏览器那边被拒。
+    explain: '建不起来。浏览器在握手请求里放一个自己随机生成的 `Sec-WebSocket-Key`，服务器要把这个 Key 后面拼上一个固定的 GUID 字符串（`258EAFA5-E914-47DA-95CA-C5AB0DC85B11`），算
+      SHA-1，再把结果 base64，作为 `Sec-WebSocket-Accept` 回给浏览器；浏览器自己也算一遍，对不上就断开。这里服务器把 Key 原样抄了回来，值对不上，握手失败。`101 Switching Protocols`、`Upgrade:
+      websocket`、`Connection: Upgrade` 本身都是对的——101 的含义正是「协议已经切换」。'
+  q6:
+    answer: A
+    parts:
+    - concept: net.realtime.ws_conn_state
+    - concept: net.app.socket_accept
+      misconception: socket_survives_process
+    - concept: net.realtime.ws_conn_state
+      misconception: conn_map_storable_in_db
+    - concept: net.realtime.lb
+      misconception: sticky_solves_restart
+    outcome: 4
+    evidence: 答对说明学习者知道连接状态是这个进程手里的资源、重启就没了，多机下映射各存各的会造成送不到；不会的人会以为连接归操作系统管、或以为存进数据库 / 固定路由就没问题。
+    explain: 那条连接和映射都活在这个服务器进程里：进程退出，连接随之断开，内存里的映射也一起没了。用户重连时负载均衡器可能把他分到另一台机器，那台机器的映射里没有他，凡是被发到老机器上的消息就送不到他。连接是进程持有的资源，存不进数据库；把同一个用户固定分到同一台机器只解决了「多机各存一份」这一半，重启仍然会断开他这条连接。
+  q7:
+    answer: A
+    parts:
+    - concept: net.realtime.sse_scale
+    - concept: net.realtime.ws_conn_state
+      misconception: direct_socket_to_other_machine
+    - concept: net.realtime.lb
+      misconception: lb_forwards_messages
+    - concept: net.realtime.polling
+      misconception: pubsub_is_polling
+    outcome: 4
+    evidence: 答对说明学习者知道跨机器送达靠 pub/sub：消息先发布到一个两边都订阅的频道，再由持有那条连接的机器写进去；不会的人会以为 2 号机能直接写别人的连接、或以为负载均衡器 / 轮询数据库会兜住。
+    explain: 2 号机手上没有 A 那条连接——连接只在 1 号机的进程里。所以走的是发布/订阅：评论写出来后 publish 到一个频道（nanoteacher 里按 liveVideoId 分区），1 号机订阅了这个频道，收到后查自己内存里的映射，找到
+      A 的连接再写进去。负载均衡器只决定新连接往哪台机器分，不管业务消息转发；轮询数据库能「凑合」，但代价正是轮询的老问题，也不是这套架构里的做法。
+  q8:
+    rubric:
+    - （a）选 SSE，理由落在：通信方向是单向的 server→client、学生只读不写（读多写≈0），断线后还能靠 Last-Event-ID 自动补齐（0.4）
+    - （b）选 WebSocket，理由落在：双向、读写均衡——每个人既写又读，还要低延迟看到别人正在打的字；SSE 一条响应只能服务器→客户端推，自己想写还得另发请求（0.4）
+    - 两块的理由都是可检查的依据（通信方向 / 读/写比 / 断线怎么补），而不是「WebSocket 更先进、更实时」（0.2）
+    parts:
+    - concept: net.realtime.sse_vs_ws
+    - concept: net.realtime.sse_vs_ws
+    - concept: net.realtime.sse_vs_ws
+      misconception: ws_always_better
+    outcome: 5
+    evidence: 答对说明学习者能按通信方向和读写比在两个场景里分别选 SSE / WebSocket 并给出可核对理由；不会的人会用「WebSocket 更好」一句话代替判断，或在只读的推送场景也选 WebSocket。
+    explain: （a）选 SSE：数据只往一个方向走（服务器 → 这个学生的浏览器），学生基本只读，这条响应开着一路写 `data:` 就够；它比 WebSocket 更容易接进现有后端，断线还有 `Last-Event-ID` 自动补。（b）选
+      WebSocket：两边都在说话（每个人既写又读），而且要看到别人「正在打」的字，延迟要低、方向要双向——SSE 的一条响应只能由服务器往下写，客户端要写还得另开一个请求，做不出这种互见。
