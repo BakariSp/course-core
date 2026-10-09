@@ -120,7 +120,19 @@ def fill_rule(where: str, c: dict) -> list[str]:
     accept = c.get("accept") or []
     if not blanks or blanks != len(accept) or not all(accept):
         return [f"{where}：题干里 ____ 的个数（{blanks}）要和 accept 的组数（{len(accept)}）一样，每组至少一个答案"]
-    return []
+    patterns = [("traps.when", str(t.get("when") or "")) for t in c.get("traps") or []]
+    if c.get("regex"):
+        patterns += [("accept", str(p)) for group in accept for p in (group if isinstance(group, list) else [group])]
+    return [f"{where}：{key} 的正则 {p!r} 编译不了（{e}）；不区分大小写已默认开启，不用写 (?i)"
+            for key, p in patterns if (e := _regex_error(p))]
+
+
+def _regex_error(pattern: str) -> str | None:
+    try:
+        re.compile(pattern, re.IGNORECASE)
+    except re.error as e:
+        return str(e)
+    return None
 
 
 CORE_RULES: dict[str, CheckpointRule] = {"choice": choice_rule, "fill": fill_rule}

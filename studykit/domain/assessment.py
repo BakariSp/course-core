@@ -282,9 +282,17 @@ def grade_choice_checkpoint(item: dict, response) -> CheckpointResult:
 def grade_fill_checkpoint(item: dict, response) -> CheckpointResult:
     v = Fill().check({"prompt": item["prompt"]}, {"blanks": item["accept"], "regex": item.get("regex")}, None, response)
     answers = [str(a) for a in (response if isinstance(response, list) else [response])]
-    trap = next((t for t in item.get("traps") or []
-                 if any(re.search(str(t.get("when", "")), a, re.IGNORECASE) for a in answers)), None)
+    trap = next((t for t in item.get("traps") or [] if _matches_any(str(t.get("when", "")), answers)), None)
     return CheckpointResult(v.score, [f.split("你填的是")[0].strip() for f in v.feedback], trap)
+
+
+def _matches_any(pattern: str, answers: list[str]) -> bool:
+    # WHY: 已发布的课页里可能有编译不了的 when（如 ^(?i)…，3.11 起报错）；坑只是提示，跳过它，不能让判分 500。
+    try:
+        rx = re.compile(pattern, re.IGNORECASE)
+    except re.error:
+        return False
+    return any(rx.search(a) for a in answers)
 
 
 # 端口的签名是 (单元, 题, 作答)：学科题型（如练习场）要知道是哪个单元；choice / fill 用不到单元。

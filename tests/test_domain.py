@@ -286,6 +286,23 @@ def test_checkpoint_graders_show_traps_but_not_answers():
     assert grade_fill_checkpoint(FILL, [".."]).score == 1.0
 
 
+def test_fill_trap_with_bad_regex_is_skipped_not_a_crash():
+    """已发布的课页里 when 写成 ^(?i)...（3.11 起编译报错）：判分照常，这个坑不出现，后面的坑照样匹配。"""
+    from tests.conftest import FILL
+    item = {**FILL, "traps": [{**FILL["traps"][0], "when": "^(?i)x$"}, FILL["traps"][0]]}
+    r = grade_fill_checkpoint(item, ["."])
+    assert r.score == 0 and r.trap["fix"] == "用 .."
+
+
+def test_fill_rule_rejects_regex_that_does_not_compile():
+    from tests.conftest import FILL
+    bad_trap = {**FILL, "traps": [{**FILL["traps"][0], "when": "^(?i)(event[-_ ]?id)$"}]}
+    assert any("when" in e and "正则" in e for e in plan_check.fill_rule("x", bad_trap))
+    bad_accept = {**FILL, "regex": True, "accept": [["(.."]]}
+    assert any("accept" in e and "正则" in e for e in plan_check.fill_rule("x", bad_accept))
+    assert plan_check.fill_rule("x", FILL) == []
+
+
 @pytest.mark.parametrize("multi,answer_,response,expected", [
     (False, "B", ["b"], 1.0), (False, "B", ["A"], 0.0),
     (True, ["A", "C"], ["C", "A"], 1.0), (True, ["A", "C"], ["A"], 0.5),
