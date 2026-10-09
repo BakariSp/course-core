@@ -1,0 +1,26 @@
+# 讲解里的废话和 AI 腔：学习者逐句批注过的真实段落（D-074）。改 reviewer.md 或 rubric.md 之后用
+# scripts/replay_prep_review.py 回放：评审要在 `concise` 下把这些句子找出来（只能是 warn，不能 block）。
+#
+# run：评审输入取自这次运行的 data/runs/tutor-prep/<run>/review_input.md（不进 git），评分标准那一段换成当前的 rubric。
+# quotes：学习者划掉或批「废话」的原句里的一小段；评审的 what 里出现这一段，就算找到了。
+# min_hits：至少要找到几处。
+
+cases:
+  - from: F-129 se-03-legacy 第 5 节（seam）
+    run: 20261008-135437-se-03-legacy-r1
+    address: /sections/4
+    min_hits: 5
+    quotes:
+      - {text: 变魔术, why: 预告式的句子：「机制要看清，不然下一步会像变魔术」}
+      - {text: 一个字没改, why: 复述：「memory_store.py 一个字没改」}
+      - {text: 钩子, why: 反驳学习者没有的误解 +「不是 X 而是 Y」：「是 Python 给的，不是你往 memory_store.py 里加钩子加出来的」}
+      - {text: 缝不灵, why: 坑写成比喻：「什么时候这条缝不灵」}
+      - {text: 才算 unit test, why: 口号式小标题：「换了依赖之后，这个测试才算 unit test」}
+      - {text: 不跟你争, why: 概念靠人名撑：「Feathers 不跟你争什么算一个 unit test」}
+      - {text: 同一件事的另一面, why: 空洞的衔接：「这和你已经知道的……是同一件事的另一面」}
+  - from: F-130 os-01-process 第 4 节（保护与翻译）
+    run: 20261008-143935-os-01-process-r1
+    address: /sections/3
+    min_hits: 1
+    quotes:
+      - {text: 一点没动, why: 衔接写成「什么没做」，还拿它当小标题：「接上第 3 节：内存这一块，我们一点没动」}

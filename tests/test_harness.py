@@ -178,7 +178,7 @@ def test_agent_tools_entry(app, ws, monkeypatch, capsys):
 
 JUDGE = json.dumps({"scores": {k: {"score": 4, "reason": "r"} for k in
                                ("teaches", "grounded", "novice_readable", "personalized", "timeboxed", "checkable", "coherent",
-                                "no_jump", "honest_format")},
+                                "no_jump", "honest_format", "concise")},
                     "top_issue": "太长", "suggestion": "给字数上限",
                     "suspect_claims": [{"claim": "c", "quote": "shell 讲义正文"}]}, ensure_ascii=False)
 
