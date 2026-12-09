@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>索引结构图解：哈希索引、B+Tree、分裂与 latch</title>
+<style>
+  :root{--ink:#1f2328;--muted:#5b6470;--line:#d5dae1;--bg:#fbfcfd}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  main{max-width:1060px;margin:0 auto;padding:36px 24px 90px}
+  h1{font-size:25px;margin:0 0 8px;font-weight:650}
+  .sub{color:var(--muted);margin:0 0 6px}
+  h2{font-size:20px;margin:46px 0 4px;padding-top:18px;border-top:1px solid var(--line)}
+  .goal{color:var(--muted);margin:0 0 16px;font-size:14px}
+  .goal b{color:var(--ink)}
+  figure{margin:20px 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  figcaption{font-size:13px;color:var(--muted);margin-top:10px}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row figure{flex:1 1 220px;margin:0;padding:10px}
+  .cap{font-size:12.5px;color:var(--muted);text-align:center;margin-top:6px}
+  svg{display:block;width:100%;height:auto}
+  .note{background:#fff8e6;border-left:3px solid #e0a800;padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;margin:16px 0}
+  code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:13px}
+  nav{font-size:13.5px;margin-top:12px}
+  nav a{color:#2b6cb0;text-decoration:none;margin-right:16px}
+  .foot{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>索引结构图解 · 第 4–6 节</h1>
+<p class="sub">每节先给一句「看懂的标准」。看图前先猜下一步，再看图对不对——猜错的地方就是还没懂的地方。</p>
+<nav><a href="#s4">第 4 节 哈希索引与 B+Tree</a><a href="#s5">第 5 节 分裂、合并与借 key</a><a href="#s6">第 6 节 latch 与 latch crabbing</a></nav>
+
+<!-- ============ 第 4 节 ============ -->
+<h2 id="s4">第 4 节 哈希索引只能做等值，范围交给 B+Tree</h2>
+<p class="goal"><b>看懂的标准：</b>给一条查询，你能说出哈希索引能不能用；能指出 B+Tree 的哪一层让范围查询变便宜。</p>
+
+<figure>
+<svg viewBox="0 0 860 110" role="img" aria-label="等值查询的路径">
+  <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="8" y="34" width="112" height="44" rx="8" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="64" y="61" text-anchor="middle" font-size="13">id = 20</text>
+  <line x1="122" y1="56" x2="160" y2="56" stroke="#8a94a3" stroke-width="1.4" marker-end="url(#a1)"/>
+  <rect x="166" y="34" width="150" height="44" rx="8" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="241" y="61" text-anchor="middle" font-size="13">hash(20) = 7</text>
+  <line x1="318" y1="56" x2="356" y2="56" stroke="#8a94a3" stroke-width="1.4" marker-end="url(#a1)"/>
+  <rect x="362" y="34" width="112" height="44" rx="8" fill="#fff3cd" stroke="#e0a800" stroke-width="1.5"/>
+  <text x="418" y="61" text-anchor="middle" font-size="13">槽 7</text>
+  <line x1="476" y1="56" x2="514" y2="56" stroke="#8a94a3" stroke-width="1.4" marker-end="url(#a1)"/>
+  <rect x="520" y="34" width="150" height="44" rx="8" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="595" y="61" text-anchor="middle" font-size="13">记录位置</text>
+  <text x="700" y="61" font-size="13" fill="#5b6470">→ 取到那一行</text>
+</svg>
+<figcaption>等值查询：算一次哈希，走一条路，进一个槽。代价是常数级的——这也是哈希索引唯一的强项。</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 860 210" role="img" aria-label="哈希把相邻的 key 打散">
+  <text x="16" y="30" font-size="13" fill="#1f2328">范围查询 20 ≤ id ≤ 30：20 落在槽 7，30 落在槽 1——中间的 21、22、23 会落在哪？</text>
+  <text x="120" y="62" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="600">23</text>
+  <text x="420" y="62" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="600">21</text>
+  <text x="720" y="62" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="600">22</text>
+  <text x="220" y="62" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="600">30</text>
+  <text x="820" y="62" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="600">20</text>
+
+  <text x="120" y="82" text-anchor="middle" font-size="11" fill="#5b6470">槽 0</text>
+  <text x="220" y="82" text-anchor="middle" font-size="11" fill="#5b6470">槽 1</text>
+  <text x="320" y="82" text-anchor="middle" font-size="11" fill="#5b6470">槽 2</text>
+  <text x="420" y="82" text-anchor="middle" font-size="11" fill="#5b6470">槽 3</text>
+  <text x="520" y="82" text-anchor="middle" font-size="11" fill="#5b6470">槽 4</text>
+  <text x="620" y="82" text-anchor="middle" font-size="11" fill="#5b6470">槽 5</text>
+  <text x="720" y="82" text-anchor="middle" font-size="11" fill="#5b6470">槽 6</text>
+  <text x="820" y="82" text-anchor="middle" font-size="11" fill="#5b6470">槽 7</text>
+
+  <rect x="72" y="90" width="96" height="50" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <rect x="172" y="90" width="96" height="50" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <rect x="272" y="90" width="96" height="50" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <rect x="372" y="90" width="96" height="50" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <rect x="472" y="90" width="96" height="50" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <rect x="572" y="90" width="96" height="50" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <rect x="672" y="90" width="96" height="50" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <rect x="772" y="90" width="96" height="50" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+
+  <text x="220" y="121" text-anchor="middle" font-size="13">30</text>
+  <text x="820" y="121" text-anchor="middle" font-size="13">20</text>
+
+  <text x="16" y="180" font-size="13" fill="#5b6470">哈希把 key 打散，不管它们原来相邻不相邻。要找「20 之后的 key」，表里没有「下一个」可以顺着走。</text>
+  <text x="16" y="200" font-size="13" fill="#5b6470">想凑出这个范围，只能把 20、21…30 一个个算哈希去查——区间越宽，次数越多，退化成全表扫。</text>
+</svg>
+<figcaption>范围查询不是「多找几个 key」，而是「从某个位置开始按顺序往后走」。哈希表恰恰没有「顺序」这个东西。</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 860 290" role="img" aria-label="B+Tree 的结构">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <text x="16" y="18" font-size="13" fill="#5b6470">内部节点：只放分隔 key，负责指路——在上面看到 30，不代表 30 真存在</text>
+
+  <rect x="350" y="30" width="160" height="44" rx="8" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="430" y="57" text-anchor="middle" font-size="14">30 · 60</text>
+
+  <line x1="382" y1="74" x2="150" y2="160" stroke="#8a94a3" stroke-width="1.4" marker-end="url(#a2)"/>
+  <line x1="430" y1="74" x2="440" y2="160" stroke="#8a94a3" stroke-width="1.4" marker-end="url(#a2)"/>
+  <line x1="478" y1="74" x2="720" y2="160" stroke="#8a94a3" stroke-width="1.4" marker-end="url(#a2)"/>
+
+  <rect x="40" y="160" width="200" height="44" rx="8" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="140" y="187" text-anchor="middle" font-size="14">10 · 20</text>
+  <rect x="320" y="160" width="240" height="44" rx="8" fill="#fff3cd" stroke="#e0a800" stroke-width="1.5"/>
+  <text x="440" y="187" text-anchor="middle" font-size="14">30 · 40 · 50</text>
+  <rect x="640" y="160" width="180" height="44" rx="8" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="730" y="187" text-anchor="middle" font-size="14">60 · 70</text>
+
+  <line x1="240" y1="182" x2="312" y2="182" stroke="#8a94a3" stroke-width="1.4" marker-end="url(#a2)"/>
+  <line x1="560" y1="182" x2="632" y2="182" stroke="#8a94a3" stroke-width="1.4" marker-end="url(#a2)"/>
+
+  <text x="16" y="238" font-size="13" fill="#5b6470">叶子层：全部 key 都在这里，按 key 顺序排，再用 sibling 指针连成一条链表。</text>
+  <text x="16" y="264" font-size="13" fill="#c0392b">范围 35–65：根上比 30、60 → 下到中间那片叶子 → 扫到 50 → 顺 sibling 到下一片拿到 60 → 看到 70 停</text>
+  <text x="16" y="284" font-size="13" fill="#5b6470">等值查询也走这棵树；范围查询多出来的，就是最后这一步「顺着叶子往右扫」。</text>
+</svg>
+<figcaption>B+Tree 把「找」和「扫」分开了：内部节点负责快速定位，叶子层负责顺序。哈希索引只有「找」，没有「扫」。</figcaption>
+</figure>
+
+<div class="note">复合索引（A、B 两列）上只给 A 的值，哈希索引用不上——哈希要的是完整的 key，A、B 都得给。建索引时 <code>CREATE INDEX</code> 默认建 B+Tree。</div>
+
+<!-- ============ 第 5 节 ============ -->
+<h2 id="s5">第 5 节 B+Tree 会变：分裂、合并与借 key</h2>
+<p class="goal"><b>看懂的标准：</b>给一次插入，你能指出哪个节点放不下、它裂成哪两半、父节点多出哪个 key；给一次删除，你能说出是合并还是借。</p>
+
+<p style="font-size:14px;color:#5b6470;margin:0 0 6px">例子里每个节点最多放 3 个 key。树是：根 <code>40</code>，左叶 <code>10 · 20 · 30</code>，右叶 <code>40 · 50</code>。现在插入 <code>25</code>。</p>
+
+<div class="row">
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="插入前">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="80" y="20" width="80" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="40" text-anchor="middle" font-size="13">40</text>
+  <line x1="100" y1="50" x2="60" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a3)"/>
+  <line x1="140" y1="50" x2="180" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a3)"/>
+  <rect x="5" y="120" width="110" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="60" y="140" text-anchor="middle" font-size="12">10 · 20 · 30</text>
+  <rect x="125" y="120" width="110" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="180" y="140" text-anchor="middle" font-size="12">40 · 50</text>
+  <line x1="115" y1="135" x2="123" y2="135" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a3)"/>
+  <text x="120" y="175" text-anchor="middle" font-size="11" fill="#5b6470">左右叶子用 sibling 指针连着</text>
+</svg>
+<div class="cap">① 插入前：左叶已经满了（3 个）</div>
+</figure>
+
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="插入 25 后放不下">
+  <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="80" y="20" width="80" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="40" text-anchor="middle" font-size="13">40</text>
+  <line x1="100" y1="50" x2="60" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a4)"/>
+  <line x1="140" y1="50" x2="180" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a4)"/>
+  <rect x="5" y="120" width="110" height="30" rx="7" fill="#fde2e2" stroke="#c0392b" stroke-width="1.8"/>
+  <text x="60" y="140" text-anchor="middle" font-size="11">10·20·25·30</text>
+  <rect x="125" y="120" width="110" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="180" y="140" text-anchor="middle" font-size="12">40 · 50</text>
+  <text x="120" y="175" text-anchor="middle" font-size="11" fill="#c0392b">4 个 key，放不下 → 要分裂</text>
+</svg>
+<div class="cap">② 25 该进左叶，可左叶放不下</div>
+</figure>
+
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="分裂成两片叶子">
+  <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="80" y="20" width="80" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="40" text-anchor="middle" font-size="13">40</text>
+  <line x1="95" y1="50" x2="40" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a5)"/>
+  <line x1="120" y1="50" x2="120" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a5)"/>
+  <line x1="145" y1="50" x2="200" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a5)"/>
+  <rect x="5" y="120" width="70" height="30" rx="7" fill="#e6f4ea" stroke="#2e7d32" stroke-width="1.6"/>
+  <text x="40" y="140" text-anchor="middle" font-size="11">10 · 20</text>
+  <rect x="85" y="120" width="70" height="30" rx="7" fill="#e6f4ea" stroke="#2e7d32" stroke-width="1.6"/>
+  <text x="120" y="140" text-anchor="middle" font-size="11">25 · 30</text>
+  <rect x="165" y="120" width="70" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="200" y="140" text-anchor="middle" font-size="11">40 · 50</text>
+  <line x1="75" y1="135" x2="83" y2="135" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a5)"/>
+  <line x1="155" y1="135" x2="163" y2="135" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a5)"/>
+  <text x="120" y="175" text-anchor="middle" font-size="11" fill="#2e7d32">平均分两半，新节点先接好 sibling</text>
+</svg>
+<div class="cap">③ 裂成 10·20 和 25·30，25 是新叶子的最小 key</div>
+</figure>
+
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="父节点加分隔 key">
+  <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="70" y="20" width="100" height="30" rx="7" fill="#fff3cd" stroke="#e0a800" stroke-width="1.6"/>
+  <text x="120" y="40" text-anchor="middle" font-size="12">25 · 40</text>
+  <line x1="90" y1="50" x2="40" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a6)"/>
+  <line x1="120" y1="50" x2="120" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a6)"/>
+  <line x1="150" y1="50" x2="200" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a6)"/>
+  <rect x="5" y="120" width="70" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="40" y="140" text-anchor="middle" font-size="11">10 · 20</text>
+  <rect x="85" y="120" width="70" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="140" text-anchor="middle" font-size="11">25 · 30</text>
+  <rect x="165" y="120" width="70" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="200" y="140" text-anchor="middle" font-size="11">40 · 50</text>
+  <line x1="75" y1="135" x2="83" y2="135" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a6)"/>
+  <line x1="155" y1="135" x2="163" y2="135" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a6)"/>
+  <text x="120" y="175" text-anchor="middle" font-size="11" fill="#c0392b">父节点多出分隔 key 25</text>
+</svg>
+<div class="cap">④ 父节点插入 25：现在三个孩子，父节点也满了</div>
+</figure>
+</div>
+
+<div class="note">父节点如果也满了，就按同样一套往上裂，一路裂到根——根满了就新建一个根，整棵树的层数加一。所以「一次插入改了哪些节点」要一路往上判断。</div>
+
+<p style="font-size:14px;color:#5b6470;margin:24px 0 6px">删除会反过来：节点里的 key 太少（不足半满）就叫 <strong>underflow</strong>，两步处理——先从兄弟借，借不到就合并。例子里删掉 <code>50</code>：</p>
+
+<div class="row">
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="删除后右叶太少">
+  <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="80" y="20" width="80" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="40" text-anchor="middle" font-size="13">40</text>
+  <line x1="100" y1="50" x2="60" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a7)"/>
+  <line x1="140" y1="50" x2="180" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a7)"/>
+  <rect x="5" y="120" width="110" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="60" y="140" text-anchor="middle" font-size="12">10 · 20 · 30</text>
+  <rect x="125" y="120" width="110" height="30" rx="7" fill="#fde2e2" stroke="#c0392b" stroke-width="1.8"/>
+  <text x="180" y="140" text-anchor="middle" font-size="12">40</text>
+  <text x="120" y="175" text-anchor="middle" font-size="11" fill="#c0392b">只剩 1 个，低于下限</text>
+</svg>
+<div class="cap">① 删 50：右叶只剩 40，underflow</div>
+</figure>
+
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="从左兄弟借一个 key">
+  <defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="80" y="20" width="80" height="30" rx="7" fill="#fff3cd" stroke="#e0a800" stroke-width="1.6"/>
+  <text x="120" y="40" text-anchor="middle" font-size="13">30</text>
+  <line x1="100" y1="50" x2="60" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a8)"/>
+  <line x1="140" y1="50" x2="180" y2="120" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a8)"/>
+  <rect x="5" y="120" width="110" height="30" rx="7" fill="#e6f4ea" stroke="#2e7d32" stroke-width="1.6"/>
+  <text x="60" y="140" text-anchor="middle" font-size="12">10 · 20</text>
+  <rect x="125" y="120" width="110" height="30" rx="7" fill="#e6f4ea" stroke="#2e7d32" stroke-width="1.6"/>
+  <text x="180" y="140" text-anchor="middle" font-size="12">30 · 40</text>
+  <text x="120" y="175" text-anchor="middle" font-size="11" fill="#2e7d32">左叶有 3 个，借得出；父分隔键改成 30</text>
+</svg>
+<div class="cap">② 向左兄弟借 30：父节点的分隔 key 跟着改成 30</div>
+</figure>
+</div>
+
+<p style="font-size:14px;color:#5b6470;margin:8px 0 0">兄弟也只有一个 key、借不出来，就把两片叶子合并成一个，父节点删掉一个分隔 key——这一步同样可能一路往上，让根被换掉。</p>
+
+<!-- ============ 第 6 节 ============ -->
+<h2 id="s6">第 6 节 多个线程同时改：latch 与 latch crabbing</h2>
+<p class="goal"><b>看懂的标准：</b>给一次插入，你能说出每一步手上拿着哪几个 latch、哪个可以放、哪个必须等确认安全后才放。</p>
+
+<p style="font-size:14px;color:#5b6470;margin:0 0 6px">场景：往左叶插入 <code>25</code>，左叶原来只有 <code>10 · 20</code>，插完还有空位——这次操作<strong>不会</strong>让左叶分裂，所以是「安全」的。</p>
+
+<div class="row">
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="只拿根节点的读锁">
+  <defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="107" y="4" width="26" height="18" rx="5" fill="#e8f0fe" stroke="#4285f4" stroke-width="1.3"/>
+  <text x="120" y="17" text-anchor="middle" font-size="11" fill="#1a4b9c">R</text>
+  <rect x="80" y="26" width="80" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="46" text-anchor="middle" font-size="12">根</text>
+  <line x1="100" y1="56" x2="60" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a9)"/>
+  <line x1="140" y1="56" x2="180" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a9)"/>
+  <rect x="5" y="122" width="110" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="60" y="142" text-anchor="middle" font-size="12">左叶</text>
+  <rect x="125" y="122" width="110" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="180" y="142" text-anchor="middle" font-size="12">右叶</text>
+</svg>
+<div class="cap">① 从根开始，拿根的读锁（R）</div>
+</figure>
+
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="再拿左叶的写锁">
+  <defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="107" y="4" width="26" height="18" rx="5" fill="#e8f0fe" stroke="#4285f4" stroke-width="1.3"/>
+  <text x="120" y="17" text-anchor="middle" font-size="11" fill="#1a4b9c">R</text>
+  <rect x="80" y="26" width="80" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="46" text-anchor="middle" font-size="12">根</text>
+  <line x1="100" y1="56" x2="60" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a10)"/>
+  <line x1="140" y1="56" x2="180" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a10)"/>
+  <rect x="47" y="100" width="26" height="18" rx="5" fill="#fde2e2" stroke="#c0392b" stroke-width="1.3"/>
+  <text x="60" y="113" text-anchor="middle" font-size="11" fill="#8a1f16">W</text>
+  <rect x="5" y="122" width="110" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="60" y="142" text-anchor="middle" font-size="12">左叶</text>
+  <rect x="125" y="122" width="110" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="180" y="142" text-anchor="middle" font-size="12">右叶</text>
+</svg>
+<div class="cap">② 要改左叶，再拿左叶的写锁（W）；手上两个</div>
+</figure>
+
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="确认安全后放掉根">
+  <defs><marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="80" y="26" width="80" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="46" text-anchor="middle" font-size="12">根</text>
+  <line x1="100" y1="56" x2="60" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a11)"/>
+  <line x1="140" y1="56" x2="180" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a11)"/>
+  <rect x="47" y="100" width="26" height="18" rx="5" fill="#fde2e2" stroke="#c0392b" stroke-width="1.3"/>
+  <text x="60" y="113" text-anchor="middle" font-size="11" fill="#8a1f16">W</text>
+  <rect x="5" y="122" width="110" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="60" y="142" text-anchor="middle" font-size="12">左叶</text>
+  <rect x="125" y="122" width="110" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="180" y="142" text-anchor="middle" font-size="12">右叶</text>
+  <text x="120" y="178" text-anchor="middle" font-size="11" fill="#2e7d32">插完不分裂 → 安全 → 放掉根</text>
+</svg>
+<div class="cap">③ 确认左叶安全，放掉根的锁</div>
+</figure>
+
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="写完放掉叶子">
+  <defs><marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="80" y="26" width="80" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="46" text-anchor="middle" font-size="12">根</text>
+  <line x1="100" y1="56" x2="60" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a12)"/>
+  <line x1="140" y1="56" x2="180" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a12)"/>
+  <rect x="5" y="122" width="110" height="32" rx="7" fill="#e6f4ea" stroke="#2e7d32" stroke-width="1.6"/>
+  <text x="60" y="142" text-anchor="middle" font-size="12">10 · 20 · 25</text>
+  <rect x="125" y="122" width="110" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="180" y="142" text-anchor="middle" font-size="12">右叶</text>
+</svg>
+<div class="cap">④ 写入完成，放掉左叶的锁</div>
+</figure>
+</div>
+
+<p style="font-size:14px;color:#5b6470;margin:24px 0 6px">换成<strong>不安全</strong>的情况：左叶已经满了，插入 25 会让它分裂——父节点也会被改，所以根的锁不能放。</p>
+
+<div class="row">
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="不安全时必须一直拿着根">
+  <defs><marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="107" y="4" width="26" height="18" rx="5" fill="#fde2e2" stroke="#c0392b" stroke-width="1.3"/>
+  <text x="120" y="17" text-anchor="middle" font-size="11" fill="#8a1f16">W</text>
+  <rect x="80" y="26" width="80" height="30" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="46" text-anchor="middle" font-size="12">根</text>
+  <line x1="100" y1="56" x2="60" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a13)"/>
+  <line x1="140" y1="56" x2="180" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a13)"/>
+  <rect x="47" y="100" width="26" height="18" rx="5" fill="#fde2e2" stroke="#c0392b" stroke-width="1.3"/>
+  <text x="60" y="113" text-anchor="middle" font-size="11" fill="#8a1f16">W</text>
+  <rect x="5" y="122" width="110" height="32" rx="7" fill="#fde2e2" stroke="#c0392b" stroke-width="1.8"/>
+  <text x="60" y="142" text-anchor="middle" font-size="12">左叶（满）</text>
+  <rect x="125" y="122" width="110" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="180" y="142" text-anchor="middle" font-size="12">右叶</text>
+  <text x="120" y="178" text-anchor="middle" font-size="11" fill="#c0392b">要分裂 → 根也要改 → 根的锁一直拿着</text>
+</svg>
+<div class="cap">① 不安全：左边裂完还要回改根，根不能放</div>
+</figure>
+
+<figure>
+<svg viewBox="0 0 240 190" role="img" aria-label="自下而上放开">
+  <defs><marker id="a14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a3"/></marker></defs>
+  <rect x="80" y="26" width="80" height="30" rx="7" fill="#e6f4ea" stroke="#2e7d32" stroke-width="1.6"/>
+  <text x="120" y="46" text-anchor="middle" font-size="12">改好的根</text>
+  <line x1="100" y1="56" x2="40" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a14)"/>
+  <line x1="120" y1="56" x2="120" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a14)"/>
+  <line x1="140" y1="56" x2="200" y2="122" stroke="#8a94a3" stroke-width="1.3" marker-end="url(#a14)"/>
+  <rect x="5" y="122" width="70" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="40" y="142" text-anchor="middle" font-size="11">10 · 20</text>
+  <rect x="85" y="122" width="70" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="120" y="142" text-anchor="middle" font-size="11">25 · 30</text>
+  <rect x="165" y="122" width="70" height="32" rx="7" fill="#fff" stroke="#c9ced6" stroke-width="1.5"/>
+  <text x="200" y="142" text-anchor="middle" font-size="11">40 · 50</text>
+  <text x="120" y="178" text-anchor="middle" font-size="11" fill="#5b6470">改完再自上而下放锁：先放根</text>
+</svg>
+<div class="cap">② 分裂改完，从上层往下依次放锁</div>
+</figure>
+</div>
+
+<div class="note">规则只有一句：<strong>不确定子节点安不安全，就不能放父节点的 latch。</strong>判断「安全」的办法和第 5 节一样——插入后这个节点会不会分裂，删除后会不会合并。</div>
+
+<p class="foot">这是给 db-02-index 第 4–6 节做的图解原型（F-131），不在课程页里：课程页的 Markdown 渲染器还不支持图。画法按 F-127：每张图先定「看懂的标准」，再看图。</p>
+
+</main>
+</body>
+</html>

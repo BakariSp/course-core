@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>哈希表一节改写说明</title>
+<style>
+:root { color-scheme: light; --paper:#f7f4ee; --card:#fffdf9; --ink:#1d1b18; --muted:#6d675d; --faint:#a39c90; --rule:#e3ddd1; --accent:#a1392b; --soft:#f4e4df; --ok:#2f6b3a; --oksoft:#e4efe3; --code:#efebe3;
+  --serif:"Noto Serif SC","Songti SC","SimSun",serif; --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; --mono:ui-monospace,"Cascadia Code",Consolas,monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --paper:#161513; --card:#1e1c19; --ink:#ebe6dc; --muted:#a59e92; --faint:#6f695f; --rule:#2e2b27; --accent:#e08a74; --soft:#3a2621; --ok:#8cc796; --oksoft:#1f2b20; --code:#26231f; } }
+:root[data-theme="dark"] { color-scheme: dark; --paper:#161513; --card:#1e1c19; --ink:#ebe6dc; --muted:#a59e92; --faint:#6f695f; --rule:#2e2b27; --accent:#e08a74; --soft:#3a2621; --ok:#8cc796; --oksoft:#1f2b20; --code:#26231f; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); line-height:1.75; }
+main { max-width: 860px; margin: 0 auto; padding: 40px 24px 96px; }
+h1 { font-family:var(--serif); font-size:32px; line-height:1.3; margin:8px 0 12px; }
+h2 { font-family:var(--serif); font-size:22px; margin:48px 0 12px; padding-top:16px; border-top:1px solid var(--ink); }
+h3 { font-size:16px; margin:24px 0 6px; }
+.kicker { font-size:12px; letter-spacing:.14em; color:var(--accent); font-weight:600; }
+.lede { font-family:var(--serif); font-size:17px; color:var(--muted); margin:0 0 20px; }
+p, li { font-size:15px; }
+code { font-family:var(--mono); font-size:.88em; background:var(--code); padding:1px 5px; }
+table { border-collapse:collapse; width:100%; font-size:14px; margin:12px 0 20px; }
+th, td { border-bottom:1px solid var(--rule); padding:8px 10px; text-align:left; vertical-align:top; }
+th { border-bottom-color:var(--ink); font-weight:600; white-space:nowrap; }
+td:first-child { white-space:nowrap; font-weight:600; }
+@media (max-width:600px){ table { min-width:640px; } }
+.issue { background:var(--card); border:1px solid var(--rule); border-left:3px solid var(--accent); padding:12px 16px; margin:12px 0; }
+.issue .q { font-family:var(--serif); background:var(--soft); padding:2px 6px; }
+.issue .tag { font-size:12px; color:var(--accent); font-weight:600; letter-spacing:.06em; }
+.issue.fact { border-left-color: #b07a00; }
+.issue.fact .tag { color:#b07a00; }
+.issue p { margin:6px 0; }
+.issue .fix { color:var(--ok); }
+.box { background:var(--card); border:1px solid var(--rule); padding:16px 20px; margin:12px 0; }
+.sample { background:var(--oksoft); border:1px solid var(--rule); padding:16px 20px; font-family:var(--serif); font-size:15.5px; }
+.sample h4 { margin:0 0 8px; font-size:16px; }
+pre { background:var(--code); padding:14px 16px; overflow-x:auto; font-family:var(--mono); font-size:13px; line-height:1.6; white-space:pre-wrap; word-break:break-word; }
+.copy { font:inherit; font-size:14px; cursor:pointer; background:var(--ink); color:var(--paper); border:0; padding:10px 18px; }
+.copy:hover { opacity:.88; }
+.note { font-size:13px; color:var(--faint); }
+ol.rules li { margin:4px 0; }
+</style>
+</head>
+<body>
+<main>
+<span class="kicker">CS-STUDY · 讲解改写说明</span>
+<h1>改写「哈希表：把 key 算成一个位置」这一节</h1>
+<p class="lede">这份文件交给 Gemini，让它改这一节的措辞。内容依次是：任务和硬约束、问题清单（每条附教材的处理方式）、两本教材的对照，最后附原文。</p>
+<p><button class="copy" id="copy">复制「任务 + 原文」给 Gemini</button> <span class="note" id="copied"></span></p>
+
+<h2 id="task">1　任务</h2>
+<div class="box" id="task-text">
+<p><strong>你要做的：</strong>改写下面第 5 节附的这一节讲解（Markdown 原文），去掉废话，修掉事实不准的地方。输出改写后的<strong>完整 Markdown</strong>，格式和原文一致（<code>##</code> 小标题、表格、代码块）。不要输出解释，也不要输出修改说明。</p>
+<p><strong>读者：</strong>产品经理，会一点 Python，学数据库是为了能判断 AI 写的索引方案对不对，不是为了自己实现。</p>
+<p><strong>写法规则：</strong></p>
+<ol class="rules">
+<li>每个概念先给准确定义：它是什么、属于哪一类。然后用一两句说为什么需要它，再给例子。</li>
+<li>每句话要么给新信息，要么给操作。不复述上一节，不预告下一节，不叙述讲解过程（比如「下面看」「演示一次」「这一节拆开……」）。</li>
+<li>不假设读者懂什么（「你熟悉的」「你已经用过」），直接说事实。</li>
+<li>不反驳读者没有的误解（比如「这不是哈希函数写坏了」）。</li>
+<li>不先列一串东西再说不用管。不在范围内的，要么不提，要么一句话说清边界。</li>
+<li>不用口语化的夸张（「偷懒到极点」「要命」「救不回来」）。小标题写概念名。</li>
+<li>篇幅控制在原文的 60% 以内。</li>
+</ol>
+<p><strong>不能改的（后面的检查题依赖它们）：</strong></p>
+<ul>
+<li>8 个槽；<code>alice</code> 哈希值 6280 → 槽 0；<code>bob</code> 6011 → 槽 3；<code>carol</code> 6019 → 槽 3；槽号 = 哈希值 mod 槽位数。</li>
+<li>三个术语和中文名：hash function（哈希函数）、hash table（哈希表）、collision（碰撞）。</li>
+<li>要讲到的结论：哈希函数输出定长整数；同一个 key 永远得到同一个值；数据库要快、碰撞少的非密码学哈希；碰撞躲不掉；槽号没有顺序，所以哈希表做不了范围查询；查找平均 O(1)、最坏 O(n)。</li>
+</ul>
+</div>
+
+<h2 id="issues">2　问题清单</h2>
+<p>红色是措辞问题，黄色是事实问题。前三条是你截图里标出来的。</p>
+
+<div class="issue"><span class="tag">① 假设读者背景</span>
+<p><span class="q">这里的「函数」就是你熟悉的意思：同一个输入永远得到同一个输出。</span></p>
+<p>「你熟悉的意思」是在猜读者懂什么，而这句真正要说的，是哈希函数必须满足的一条性质。</p>
+<p><strong>教材：</strong>Sedgewick 把它列为哈希函数三条要求中的第一条：相等的 key 必须得到相等的哈希值。Open Data Structures 给的理由只有一句：查找要能找回存进去的 key。</p>
+<p class="fix">改法：写成性质加理由，比如「哈希函数必须是确定的：同一个 key 每次算出的值都一样，否则存进去的 key 下次就找不回来。」</p></div>
+
+<div class="issue"><span class="tag">② 用了没定义的概念，夸张假设</span>
+<p><span class="q">O(1) 只是一个阶，常数一样要命——如果一个哈希函数算一次要 100 毫秒，那 O(1) 也救不回来。</span></p>
+<p>「阶」「常数」这里都没定义过，100 毫秒的假设也不现实，读者读完只记住了「要命」。</p>
+<p><strong>教材：</strong>两本都只写一条「计算要快」，最多加半句原因。Sedgewick 习题里的说法是「算得更快了，但碰撞更多了」。</p>
+<p class="fix">改法：一句话写清——每次插入、每次查找都要先算一次哈希，所以它必须便宜。</p></div>
+
+<div class="issue"><span class="tag">③ 先列一堆，再说全都不用管</span>
+<p><span class="q">哈希函数内部怎么实现（移位、乘法、异或……）这个单元完全不用管</span></p>
+<p>把移位、乘法、异或都列出来，然后说不用管，等于让读者白读了一串词。</p>
+<p><strong>教材：</strong>Sedgewick 不回避实现，直接给一个最小的配方（整数用 <code>key mod M</code>，字符串按位累加），读者能看见里面是什么。Open Data Structures 给公式和代码，再用一句话写清适用范围。两本都没有先列再否定的写法。</p>
+<p class="fix">改法：删掉这句，只留「它的输出是一个定长整数」。如果想让读者看到里面大概是什么，最多给一行例子，比如 <code>h = h * 31 + 字符编码</code>，并注明「示意，不是数据库实际用的」。</p></div>
+
+<div class="issue fact"><span class="tag">④ 事实：SHA-256 不是「故意设计得算起来贵」</span>
+<p><span class="q">SHA-256 为了抗攻击故意设计得算起来贵</span></p>
+<p>故意设计得慢的是 bcrypt、scrypt、Argon2 这类密码存储用的算法。SHA-256 的设计目标是很难找到碰撞、很难从结果反推原文；它比 xxHash 慢，是为了这些安全性质付出的代价，不是有意做慢。</p>
+<p class="fix">改法：「SHA-256 这类密码学哈希要保证别人很难伪造碰撞，为此多做了很多计算。数据库的哈希值只在内部用来找位置，不需要防攻击，所以用更快的非密码学哈希，例如 xxHash。」</p></div>
+
+<div class="issue fact"><span class="tag">⑤ 事实：碰撞的定义和例子对不上</span>
+<p><span class="q">collision（碰撞）：两个不同的 key 经过同一个哈希函数算出相同的哈希值。</span> 紧接着的例子是 <code>bob</code> 6011 和 <code>carol</code> 6019，哈希值并不相同，原文只好补一句「后果一样」来圆。</p>
+<p><strong>教材：</strong>Sedgewick 讲哈希表时，碰撞指的是两个 key 落到同一个数组下标。</p>
+<p class="fix">改法：在哈希表的语境里，把碰撞定义为「两个不同的 key 落到同一个槽」，并说明它有两种来源：哈希值本来就相同，或者取余后相同。这样 bob 和 carol 的例子就直接成立了。</p></div>
+
+<div class="issue"><span class="tag">⑥ 复述和预告</span>
+<p><span class="q">第 1 节的索引要回答的是一件具体的事……这一节拆开做这件事的部件</span>　<span class="q">这一节只管第一部分，碰撞处理的具体做法是下一节的内容。</span>　<span class="q">下面三题检查的就是这两步，第一题要你动手算。</span></p>
+<p class="fix">改法：三处都删掉。开头直接从「每个 key 一个槽」那个问题讲起。</p></div>
+
+<div class="issue"><span class="tag">⑦ 反驳读者没有的误解</span>
+<p><span class="q">这不是哈希函数写坏了。</span></p>
+<p class="fix">改法：删掉。前一句「key 比槽多，就一定有两个 key 落到同一个槽」已经把道理说完了。</p></div>
+
+<div class="issue"><span class="tag">⑧ 口语化、拐弯</span>
+<p><span class="q">偷懒到极点的做法是</span>　<span class="q">这两件事是反着走的，取中间就好。</span>　<span class="q">「关联数组」你已经用过了</span></p>
+<p>「取中间就好」读完没法照着做。「返回 1」那个反例很好，但它说明的是「只快不行，还得碰撞少」，应该紧跟在「碰撞少」后面。</p>
+<p class="fix">改法：「最简单的做法是……」；把「返回 1」写成碰撞少这一条的反例；dict 那句直接写「Python 的 dict 就是一张哈希表」。</p></div>
+
+<div class="issue"><span class="tag">⑨ 按读者水平决定要不要</span>
+<p><span class="q">注意取的不是商：6280 ÷ 8 = 785，余 0……</span></p>
+<p>如果读者会 Python 的 <code>%</code>，这一段可以压成括号里的半句，比如「mod 是取余数，Python 里写作 <code>%</code>」。</p></div>
+
+<h2 id="books">3　两本教材怎么讲哈希函数</h2>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th></th><th>Sedgewick《Algorithms》§3.4</th><th>Open Data Structures §5.1、§5.3</th><th>本课原文</th></tr></thead>
+<tbody>
+<tr><td>定义</td><td>把 key 变成 [0, M−1] 里的整数，当数组下标用</td><td>把 key 变成 w 位整数的映射（hash code），再压到表的范围里</td><td>任意长度的 key → 定长整数（32 或 64 位）</td></tr>
+<tr><td>要求</td><td>三条：确定、算得快、分布均匀；每条半句理由</td><td>两条：相等 key 得相等值；不相等的 key 撞上的概率约 1/2^w。每条一段理由</td><td>两条：算得快、碰撞少。确定性藏在「你熟悉的意思」里</td></tr>
+<tr><td>例子</td><td>9 位社保号、M = 1000；整数用 <code>mod</code> 质数；字符串逐字符累加（R = 31）</td><td>32 位、64 位整数；字符串当成整数序列；只在证明里有算例</td><td>alice 6280、bob 6011、carol 6019，8 个槽</td></tr>
+<tr><td>实现</td><td>给出最小配方和代码，不展开理论</td><td>给出公式、代码和证明；用一句话限定适用范围</td><td>列出「移位、乘法、异或」，再说不用管</td></tr>
+<tr><td>「要快」</td><td>一条要求；习题里一句对比：更快了，但碰撞更多</td><td>「实现简单」「效率很高」，附在具体构造后面</td><td>一整句夸张的假设（100 毫秒）</td></tr>
+</tbody>
+</table>
+</div>
+<p>两本可以借过来的做法：要求写成能逐条核对的列表，每条只配一句理由；范围用一句话划清，不先展开再收回。</p>
+<p class="note">资料：<a href="https://algs4.cs.princeton.edu/34hash/">algs4.cs.princeton.edu/34hash</a> · <a href="https://opendatastructures.org/ods-python/5_1_ChainedHashTable_Hashin.html">ODS 5.1</a> · <a href="https://opendatastructures.org/ods-python/5_3_Hash_Codes.html">ODS 5.3</a>。CMU 15-445 第 7 讲讲义的 PDF 在本机没能解出文字，没有纳入对照。</p>
+
+<h2 id="sample">4　示范：「哈希函数」这一小节可以写成这样</h2>
+<p class="note">只用来示范方向和长度，Gemini 不必照抄。</p>
+<div class="sample">
+<h4>hash function（哈希函数）</h4>
+<p><strong>hash function</strong>（哈希函数）是一个函数，把任意长度的 key 算成一个定长的整数，通常是 32 位或 64 位。例如 <code>alice</code> → 6280。</p>
+<p>数据库对它有三条要求：</p>
+<ul>
+<li><strong>确定</strong>：同一个 key 每次都算出同一个值，否则存进去的 key 下次就找不回来。</li>
+<li><strong>快</strong>：每次插入、每次查找都要先算一次。</li>
+<li><strong>分布均匀</strong>：不同的 key 尽量落在不同的值上。只满足「快」是不够的：一个对所有 key 都返回 1 的函数最快，但所有 key 都会挤在一起。</li>
+</ul>
+<p>SHA-256 这类密码学哈希还要保证别人很难伪造碰撞，为此多做了很多计算。数据库的哈希值只在内部用来找位置，不需要防攻击，所以用更快的非密码学哈希，并且用经过大量数据检验的现成实现（例如 xxHash），不自己写。</p>
+</div>
+
+<h2 id="orig">5　原文（Markdown）</h2>
+<p class="note">来自 course-system 单元 <code>db-02-index</code> 第 2 节，备课 agent 产出的已发布版本。</p>
+<pre id="orig-text">第 1 节的索引要回答的是一件具体的事：给一个 key，它在不在、在哪儿。要回答得快，就得从 key 直接算出位置，而不是把整张表从头翻到尾。这一节拆开做这件事的部件：hash table（哈希表）。
+
+## 每个 key 一个槽：三个不成立的假设
+
+偷懒到极点的做法是：给每个可能的 key 准备一个槽。key 是用户 ID，就在内存里开一个数组，7 号格子专门放 `user:7` 那条记录，查找变成「跳到 7 号格子」，一次也不用比。
+
+这个做法有三个假设，真实系统里都不成立：
+
+- **事先知道 key 有多少、长什么样。** 真实系统里 key 是陆续冒出来的，而且很稀疏：几百万个可能的用户 ID 里只用了两个，剩下的格子全空着，白白占内存。
+- **一个 key 只对应一条记录。** 一个用户有两个手机号时，一个格子放不下。
+- **有一个恒等映射**：任何 key 都能一步变成一个独一无二的槽号。整数勉强可以，变长字符串就不行。
+
+所以真实的做法反过来：只开一个小数组，再用一个函数把任意 key 压到这个小范围里。
+
+## hash function（哈希函数）
+
+**hash function**（哈希函数）：一个函数，把任意长度的 key（一串字节）算成一个定长的整数，通常是 32 位或 64 位。
+
+这里的「函数」就是你熟悉的意思：同一个输入永远得到同一个输出。`alice` 今天算出 6280，明天还是 6280。正因为如此，同一个 key 每次都能定位到同一个位置。
+
+数据库选哈希函数只看两件事：
+
+- **算得快**：每插入、每查找一次都要算一遍。O(1) 只是一个阶，常数一样要命——如果一个哈希函数算一次要 100 毫秒，那 O(1) 也救不回来。
+- **碰撞少**：不同的 key 尽量铺开，不要挤在一处。
+
+这两件事是反着走的，取中间就好。最快的哈希函数是「不管什么 key 都返回 1」，快到寄存器里一步就完，但所有 key 全挤在同一个位置。
+
+哈希函数内部怎么实现（移位、乘法、异或……）这个单元完全不用管，只要记住它交给你的东西：一个定长的整数。所以：
+
+- **不用 SHA-256 这类密码学哈希函数。** SHA-256 为了抗攻击故意设计得算起来贵、而且难从结果反推原文——那是给密码、签名用的。数据库的哈希值只在系统内部用来找位置，不需要这两个性质，只需要快和碰撞少。
+- **不自己设计哈希函数。** 分布均匀不均匀要在真实数据上才看得出来，自己写的容易在某些数据上挤成一堆。直接用已经被大量数据检验过的现成实现（目前常用的是 xxHash）。
+
+## hash table（哈希表）：哈希值变成槽号
+
+**hash table**（哈希表）：一个不保持顺序的关联数组，把 key 映射到 value，靠哈希函数算出 key 在表里的位置。
+
+「关联数组」你已经用过了：Python 的 dict 就是——`d[&quot;alice&quot;] = 30`，用 `alice` 找到 30。dict 内部就是一张哈希表。
+
+哈希表内部是一块固定大小的数组，每个格子叫一个 slot（槽），编号从 0 开始。定位分两步：
+
+1. 把 key 交给哈希函数，得到一个整数：`alice` → 6280。
+2. 用这个整数除以槽位数，取余数，余数就是槽号：`6280 mod 8 = 0`，`alice` 落在 0 号槽。
+
+`mod` 是**取余数**（两个整数相除之后剩下的那部分，Python 里写成 `%`）。注意取的不是商：`6280 ÷ 8 = 785`，余 0；`6011 ÷ 8 = 751`，余 3，所以 6011 落在 3 号槽，而不是 751 号槽。
+
+一张 8 槽的表，三个 key 算出来是：
+
+| key | 哈希值 | 槽号（哈希值 mod 8） |
+| --- | --- | --- |
+| alice | 6280 | 0 |
+| bob | 6011 | 3 |
+| carol | 6019 | 3 |
+
+`bob` 和 `carol` 落到了同一个槽。
+
+## collision（碰撞）
+
+**collision**（碰撞）：两个不同的 key 经过同一个哈希函数算出相同的哈希值。
+
+上表里 `bob` 和 `carol` 的哈希值并不相等（6011 ≠ 6019），是取余这一步把它们压到了同一个槽号上。对哈希表来说，这两件事的后果一样：两个 key 抢一个槽，必须有人处理。
+
+碰撞躲不掉：可能的 key（任意用户 ID、任意手机号、任意长度的字符串）几乎是无限多个，而槽的个数是有限的（8 个，真实系统里几百万个也一样有限）。key 比槽多，就一定有至少两个 key 落到同一个槽上。这不是哈希函数写坏了。
+
+理论上存在 perfect hash function（完美哈希函数）：每个不同的 key 都算出不同的哈希值。它要先知道这批 key 长什么样（额外的元数据），换一批 key 就失效，所以现实中没有系统用它。
+
+于是哈希表由两部分组成：
+
+1. **哈希函数**：把一个很大的 key 空间映射到一个小的域；
+2. **碰撞处理方案**：两个 key 抢同一个槽时怎么办。
+
+这一节只管第一部分，碰撞处理的具体做法是下一节的内容。
+
+## 槽号里没有顺序
+
+哈希函数的目标是让 key 均匀、随机地铺开，这样每个槽都不会太挤。代价是顺序没了：
+
+- 相邻的两个 key（`user:7`、`user:8`）算出来的槽号可以毫无关系；
+- 从槽号看不出 key 的大小：1 号槽里的 key 不一定比 5 号槽里的 key 小。
+
+所以哈希表能很快回答「`id = 7` 在哪」，却回答不了「`id` 在 2 到 7 之间的记录都有谁」——它没有一条能按 key 顺序一路扫下去的路径。这是哈希索引做不了 range query 的根源。
+
+复杂度：存 n 个 key 要 O(n) 的空间；查找平均 O(1)（算一次哈希、跳一个槽就找到），最坏 O(n)（所有 key 挤在一起，只能一个个看）。
+
+## 自己算一遍
+
+拿到「槽位数」和一组「已经算好的哈希值」，要做两步：
+
+1. 用`哈希值 mod 槽位数`得到每个 key 的槽号；
+2. 看哪两个 key 的槽号相同——那就是要处理的一对。
+
+下面三题检查的就是这两步，第一题要你动手算。</pre>
+</main>
+<script>
+document.getElementById("copy").addEventListener("click", async () => {
+  const task = document.getElementById("task-text").innerText.trim();
+  const issues = [...document.querySelectorAll(".issue")].map(e => "- " + e.innerText.replace(/\n+/g, " ")).join("\n");
+  const orig = document.getElementById("orig-text").innerText;
+  const text = `${task}\n\n问题清单（改的时候逐条处理）：\n${issues}\n\n原文：\n\n${orig}`;
+  const out = document.getElementById("copied");
+  try { await navigator.clipboard.writeText(text); out.textContent = "已复制"; }
+  catch (e) { out.textContent = "浏览器不让复制，请手动选中第 1、2、5 节"; }
+});
+</script>
+</body>
+</html>

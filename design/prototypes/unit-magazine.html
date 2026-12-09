@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>索引 · 杂志版原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f7f4ee; --card: #fffdf9; --ink: #1d1b18; --muted: #6d675d; --faint: #a39c90;
+  --rule: #e3ddd1; --rule-strong: #cbc3b4; --accent: #a1392b; --accent-soft: #f4e4df;
+  --code-bg: #efebe3; --side: #6d675d; --shade: rgba(29,27,24,.28);
+  --serif: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #161513; --card: #1e1c19; --ink: #ebe6dc; --muted: #a59e92; --faint: #6f695f;
+    --rule: #2e2b27; --rule-strong: #47433c; --accent: #e08a74; --accent-soft: #3a2621;
+    --code-bg: #26231f; --side: #a59e92; --shade: rgba(0,0,0,.55);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #161513; --card: #1e1c19; --ink: #ebe6dc; --muted: #a59e92; --faint: #6f695f;
+  --rule: #2e2b27; --rule-strong: #47433c; --accent: #e08a74; --accent-soft: #3a2621;
+  --code-bg: #26231f; --side: #a59e92; --shade: rgba(0,0,0,.55);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+body.lock { overflow: hidden; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+
+/* ---------- cover ---------- */
+.cover { max-width: 1120px; margin: 0 auto; padding: 28px 40px 96px; }
+.mast { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--ink); padding-bottom: 10px; font-size: 12px; letter-spacing: .12em; color: var(--muted); }
+.mast b { color: var(--ink); letter-spacing: .2em; font-weight: 600; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 56px; padding: 56px 0 44px; border-bottom: 1px solid var(--rule); }
+.kicker { font-size: 12px; letter-spacing: .16em; color: var(--accent); font-weight: 600; }
+.hero h1 { font-family: var(--serif); font-weight: 700; font-size: 46px; line-height: 1.22; margin: 14px 0 20px; letter-spacing: .01em; }
+.stand { font-family: var(--serif); font-size: 17px; line-height: 1.85; color: var(--muted); max-width: 34em; margin: 0; }
+.hero-side { border-left: 1px solid var(--rule); padding-left: 24px; font-size: 13px; line-height: 1.8; color: var(--muted); align-self: end; }
+.hero-side .big { font-family: var(--serif); font-size: 15px; color: var(--ink); line-height: 1.7; margin-bottom: 14px; }
+.flip { margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; background: none; border: 1px solid var(--rule-strong); padding: 9px 16px; cursor: pointer; font-size: 14px; transition: border-color .15s, background .15s; }
+.flip:hover { border-color: var(--ink); background: var(--card); }
+.flip:focus-visible, .card:focus-visible, .rd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.part { padding-top: 44px; }
+.part-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px; }
+.part-head .no { font-size: 12px; letter-spacing: .16em; color: var(--accent); font-weight: 600; white-space: nowrap; }
+.part-head h2 { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 0; }
+.part-head .line { flex: 1; border-top: 1px solid var(--rule); transform: translateY(-5px); }
+.grid { display: grid; grid-template-columns: var(--cols, 1.35fr 1fr 1fr); gap: 0; border-top: 1px solid var(--rule-strong); }
+.card { text-align: left; background: none; border: 0; border-right: 1px solid var(--rule); padding: 22px 24px 26px; cursor: pointer; display: flex; flex-direction: column; gap: 12px; transition: background .15s; min-width: 0; }
+.card:first-child { padding-left: 0; }
+.card:last-child { border-right: 0; padding-right: 0; }
+.card:hover { background: color-mix(in srgb, var(--card) 70%, transparent); }
+.card:hover .card-t { color: var(--accent); }
+.card .num { font-family: var(--serif); font-size: 13px; color: var(--faint); }
+.card-t { font-family: var(--serif); font-size: 21px; font-weight: 600; line-height: 1.4; margin: 0; transition: color .15s; }
+.card:first-child .card-t { font-size: 26px; }
+.card .dek { font-size: 14px; line-height: 1.75; color: var(--muted); margin: 0; }
+.card .foot { margin-top: auto; font-size: 12px; color: var(--faint); padding-top: 6px; }
+.hook { background: var(--card); border: 1px solid var(--rule); padding: 14px 16px; font-size: 13px; line-height: 1.7; }
+.hook code, .hook .mono { font-family: var(--mono); font-size: 12.5px; }
+.hook .cap { color: var(--faint); font-size: 12px; margin-top: 6px; }
+.hook .q { font-family: var(--serif); font-size: 16px; line-height: 1.7; }
+.slots { display: flex; gap: 3px; margin: 4px 0; }
+.slots span { flex: 1; height: 28px; border: 1px solid var(--rule-strong); display: grid; place-items: center; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.slots .on { background: var(--code-bg); color: var(--ink); }
+.slots .tomb { color: var(--accent); border-color: var(--accent); }
+.hook svg { display: block; width: 100%; height: auto; }
+.hook svg .n { fill: var(--card); stroke: var(--rule-strong); }
+.hook svg .n.new { stroke: var(--accent); }
+.hook svg text { fill: var(--ink); font-family: var(--mono); font-size: 11px; }
+.hook svg line, .hook svg path { stroke: var(--rule-strong); fill: none; }
+.hook svg .hot { stroke: var(--accent); }
+.sources { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--faint); line-height: 1.9; }
+
+/* ---------- reader ---------- */
+.shade { position: fixed; inset: 0; background: var(--shade); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 10; }
+.shade.on { opacity: 1; pointer-events: auto; }
+.reader { position: fixed; top: 0; right: 0; bottom: 0; width: min(1000px, 100vw); background: var(--paper); z-index: 11; transform: translateX(100%); transition: transform .32s cubic-bezier(.2,.7,.2,1); display: flex; flex-direction: column; visibility: hidden; transition: transform .32s cubic-bezier(.2,.7,.2,1), visibility 0s .32s; }
+.reader.on { transform: none; visibility: visible; box-shadow: -12px 0 40px rgba(0,0,0,.12); transition: transform .32s cubic-bezier(.2,.7,.2,1); }
+.rd-bar { display: flex; align-items: center; gap: 10px; padding: 12px 28px; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--muted); background: var(--paper); }
+.rd-bar .where { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-btn { background: none; border: 1px solid transparent; padding: 5px 10px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.rd-btn:hover { border-color: var(--rule-strong); color: var(--ink); }
+.rd-scroll { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+.article { max-width: 820px; margin: 0 auto; padding: 48px 40px 120px; }
+.article .kicker { display: block; }
+.article h1 { font-family: var(--serif); font-size: 36px; line-height: 1.3; font-weight: 700; margin: 12px 0 16px; }
+.article .dek { font-family: var(--serif); font-size: 18px; line-height: 1.8; color: var(--muted); margin: 0 0 20px; max-width: 32em; }
+.byline { font-size: 12px; color: var(--faint); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 9px 0; margin-bottom: 36px; letter-spacing: .04em; }
+.body { width: calc(100% - 248px); font-family: var(--serif); font-size: 16.5px; line-height: 1.95; }
+.body > p { margin: 0 0 1.1em; }
+.body > p.lead::first-letter { float: left; font-size: 3.4em; line-height: 1; margin: .08em .12em 0 0; font-weight: 700; color: var(--accent); }
+.body h2 { font-family: var(--serif); font-size: 21px; font-weight: 700; margin: 2.2em 0 .7em; line-height: 1.45; scroll-margin-top: 24px; }
+.body h3 { font-size: 17px; margin: 1.6em 0 .5em; }
+.body h2.found { animation: found 2.4s ease-out; }
+@keyframes found { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
+.body code { font-family: var(--mono); font-size: .84em; background: var(--code-bg); padding: 1px 5px; }
+.body pre { background: var(--code-bg); padding: 14px 18px; overflow-x: auto; font-size: 13.5px; line-height: 1.65; margin: 0 0 1.2em; }
+.body pre code { background: none; padding: 0; font-size: inherit; }
+.body ul, .body ol { padding-left: 1.4em; margin: 0 0 1.1em; }
+.body li { margin: .25em 0; }
+.body table { border-collapse: collapse; font-family: var(--sans); font-size: 13.5px; margin: 0 0 1.3em; width: 100%; }
+.body th, .body td { border-bottom: 1px solid var(--rule); padding: 7px 10px; text-align: left; }
+.body th:first-child, .body td:first-child { white-space: nowrap; }
+.body th { border-bottom-color: var(--ink); font-weight: 600; }
+.body strong { font-weight: 700; }
+.vtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: -20px 0 8px; }
+.vtab { background: none; border: 1px solid var(--rule); padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--muted); }
+.vtab:hover { border-color: var(--rule-strong); color: var(--ink); }
+.vtab.sel { border-color: var(--ink); color: var(--ink); background: var(--card); font-weight: 600; }
+.vtab .n { font-weight: 400; color: var(--faint); margin-left: 6px; font-size: 12px; }
+.vref { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin: 0 0 32px; padding-left: 10px; border-left: 2px solid var(--rule-strong); }
+.card .vbadge { font-size: 12px; color: var(--accent); }
+.side { float: right; clear: right; width: 210px; margin: .35em -248px 1em 0; font-family: var(--sans); font-size: 12.5px; line-height: 1.7; color: var(--side); border-top: 2px solid var(--accent); padding-top: 8px; }
+.side summary { list-style: none; cursor: default; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+.side summary::-webkit-details-marker { display: none; }
+.side .tag { font-size: 11px; letter-spacing: .12em; color: var(--accent); display: block; margin-bottom: 2px; font-weight: 600; }
+.side a { color: var(--accent); text-decoration: none; }
+.side a:hover { text-decoration: underline; }
+.pull { margin: 1.6em -248px 1.6em 0; padding: 18px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); font-family: var(--serif); font-size: 23px; line-height: 1.6; font-weight: 600; clear: both; }
+.pull::before { content: "“"; color: var(--accent); }
+.pull::after { content: "”"; color: var(--accent); }
+.pause { clear: both; margin-top: 56px; border: 1px solid var(--rule-strong); background: var(--card); padding: 22px 26px; font-family: var(--sans); }
+.pause .tag { font-size: 12px; letter-spacing: .14em; color: var(--accent); font-weight: 600; }
+.pause h3 { font-family: var(--serif); font-size: 19px; margin: 6px 0 12px; }
+.pause .prompt { font-size: 14.5px; line-height: 1.8; }
+.pause .prompt pre { background: var(--code-bg); padding: 10px 14px; font-size: 12.5px; overflow-x: auto; }
+.pause .prompt code { font-family: var(--mono); }
+.opts { display: grid; gap: 8px; margin-top: 12px; }
+.opt { text-align: left; background: var(--paper); border: 1px solid var(--rule); padding: 10px 14px; cursor: pointer; font-size: 14px; line-height: 1.6; }
+.opt:hover { border-color: var(--rule-strong); }
+.opt.sel { border-color: var(--accent); background: var(--accent-soft); }
+.pause .note { font-size: 12px; color: var(--faint); margin-top: 12px; }
+.next { margin-top: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--ink); }
+.next button { text-align: left; background: none; border: 0; padding: 18px 20px 6px 0; cursor: pointer; }
+.next button + button { border-left: 1px solid var(--rule); padding-left: 20px; }
+.next .lbl { font-size: 11px; letter-spacing: .14em; color: var(--faint); }
+.next .t { font-family: var(--serif); font-size: 18px; font-weight: 600; margin: 6px 0; line-height: 1.45; }
+.next button:hover .t { color: var(--accent); }
+.next .d { font-size: 13px; color: var(--muted); line-height: 1.7; }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--ink); color: var(--paper); padding: 9px 16px; font-size: 13px; opacity: 0; transition: opacity .2s, transform .2s; z-index: 20; pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- narrow ---------- */
+@media (max-width: 900px) {
+  .body { width: 100%; }
+  .side { float: none; width: auto; margin: 0 0 1.1em; background: var(--card); border: 0; border-left: 2px solid var(--accent); padding: 8px 12px; }
+  .side summary { cursor: pointer; font-weight: 500; }
+  .side summary::after { content: " ＋"; color: var(--faint); }
+  .side[open] summary::after { content: " －"; }
+  .pull { margin-right: 0; font-size: 20px; }
+}
+@media (max-width: 760px) {
+  .cover { padding: 18px 16px 72px; }
+  .hero { grid-template-columns: 1fr; gap: 24px; padding: 32px 0 28px; }
+  .hero h1 { font-size: 31px; }
+  .stand { font-size: 16px; }
+  .hero-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); padding-top: 16px; }
+  .grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; border-top: 0; margin: 0 -16px; padding: 0 16px 8px; scrollbar-width: none; }
+  .grid::-webkit-scrollbar { display: none; }
+  .card, .card:first-child, .card:last-child { flex: 0 0 82%; scroll-snap-align: start; border: 1px solid var(--rule); background: var(--card); padding: 18px; }
+  .card:first-child .card-t { font-size: 21px; }
+  .part-head h2 { font-size: 19px; }
+  .rd-bar { padding: 10px 16px; }
+  .article { padding: 28px 16px 96px; }
+  .article h1 { font-size: 27px; }
+  .article .dek { font-size: 16px; }
+  .body { font-size: 16px; }
+  .next { grid-template-columns: 1fr; }
+  .next button + button { border-left: 0; border-top: 1px solid var(--rule); padding-left: 0; }
+  .hide-sm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .reader, .shade, .toast { transition: none; } .rd-scroll { scroll-behavior: auto; } .body h2.found { animation: none; background: var(--accent-soft); } }
+</style>
+</head>
+<body>
+<main class="cover" id="cover"></main>
+<div class="shade" id="shade"></div>
+<aside class="reader" id="reader" aria-hidden="true" role="dialog" aria-label="阅读">
+  <div class="rd-bar">
+    <span class="where" id="where"></span>
+    <button class="rd-btn" id="prev" title="上一篇（←）">‹ 上一篇</button>
+    <button class="rd-btn" id="next" title="下一篇（→）">下一篇 ›</button>
+    <button class="rd-btn" id="close" title="合上（Esc）">合上 ✕</button>
+  </div>
+  <div class="rd-scroll" id="scroll"><article class="article" id="article"></article></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>window.UNIT={"title": "15-445 索引：数据库怎么按 key 找到一条记录", "summary": "这个单元把 CMU 15-445 里和索引有关的内容（#07 哈希表、#10 索引并发控制，加 #09 的索引部分）按这个学习者能直接用上的顺序重排：先看清索引回答的是哪几类查询，再拆开哈希表与哈希索引（它为什么只能做「等于」），最后看数据库默认的 B+Tree 长什么样、改动它时会动到哪些节点、多个线程同时改它时要怎么保护。学完的目标不是会写索引代码，而是拿到 AI 给的索引方案时能判断它对不对。", "sources": [{"title": "#07 - Hash Tables (CMU Intro to Database Systems, Fall 2024) 视频字幕", "url": "https://www.youtube.com/watch?v=VkP_yLM5KBU"}, {"title": "#09 - Vector Indexes, Inverted Indexes, Filters, Tries (CMU Intro to Database Systems, Fall 2024) 视频字幕", "url": "https://www.youtube.com/watch?v=foMMYyycRgk"}, {"title": "#10 - Index Concurrency Control (CMU Intro to Database Systems, Fall 2024) 视频字幕", "url": "https://www.youtube.com/watch?v=lgUNTj0Q54M"}, {"title": "CMU Intro to Database Systems (Fall 2024) 播放列表", "url": "https://www.youtube.com/playlist?list=PLSE8ODhjZXjYDBpQnSymaectKjxCy6BYq"}], "parts": [{"title": "哈希索引：能算出来的位置", "sections": [{"title": "索引回答的查询长什么样", "minutes": 25, "goal": "能给一段查询判断它是 point query 还是 range query，并说出「按字段内容里的关键词查找」为什么两类都不是。", "watch": "索引能回答的两类查询、关键词查找为什么用不上索引：#09 Vector Indexes, Inverted Indexes, Filters, Tries · 视频 41:16-42:48；索引里存记录位置还是存主键：#07 Hash Tables · 视频 07:44-08:15", "explain": "## 索引回答的是「存在，而且在这里」\n\n看这条查询：\n\n```sql\nSELECT * FROM users WHERE id = 42;\n```\n\n你要的是「id 等于 42 的那条记录（record，表里的一行）」。如果这张表上还没有索引，DBMS 只能从第一条记录开始往下一条条翻，看谁的 id 是 42——表里有多少条记录，就要翻多少条。\n\nindex（索引）是 DBMS 额外维护的一个数据结构，它把「key 是什么」和「记录在哪里」直接记下来：\n\n```\nkey = 42  →  记录在位置 P1\nkey = 43  →  记录在位置 P2\n```\n\n- 左边是 key：被索引的那几列的值（这里是 id 的值）。\n- 右边是记录所在的位置。位置不是记录里的字段，是数据库内部给每条记录编的号。\n\n拿 42 去查索引，DBMS 得到的回答是「存在，而且在这里」，不用翻整张表。\n\n索引右边存的也可以不是位置，而是那条记录的主键（primary key，能唯一确定一条记录的那一列）。这种情况下，查到 key 以后先拿到主键，再拿主键去另一个索引里查一次才拿到位置——比直接存位置多跳一次。\n\n## 两类查询：point query 和 range query\n\n15-445 把所有索引能回答的查询分成两类，区别在于你给索引的是什么。\n\npoint query（点查询）给的是一个 key：\n\n```sql\nSELECT * FROM users WHERE id = 42;\n```\n\nrange query（范围查询）给的是一段区间：\n\n```sql\nSELECT * FROM orders WHERE created_at BETWEEN '2026-01-01' AND '2026-01-31';\n```\n\n这两类对索引的要求不一样：point query 只要能从 key 算到一个位置；range query 还要能从那个位置开始、按 key 的顺序一路往下取。所以不是每种索引结构都同时支持这两类——有的结构能很快从 key 算出一个位置，但位置之间没有顺序，range query 用不上它；只有按 key 排好序的结构才两类都能回答。后面几节看到具体结构时再对上号。\n\n判断一条查询属于哪一类，看的是你给索引的是不是一个完整的 key，不是看它返回几行：\n\n```sql\nSELECT * FROM customers WHERE zipcode = 15217;\n```\n\n同一个 zipcode 下有很多客户，这条会返回好几行，它仍然是 point query——给索引的还是完整的 key（15217），只是这个 key 不唯一，对应多条记录。\n\n## 只在字段内容里找一小段：两类都不是\n\n```sql\nSELECT * FROM articles WHERE title LIKE '%索引%';\n```\n\n这条要的是「title 这个值里含有『索引』两个字的文章」。它既不是一个 key，也不是一个区间。\n\n问题出在那两个 `%`（通配符，表示这里可以是任意内容）上：要在索引里定位，得拿一个完整的值去和索引里的 key 比；而 `'%索引%'` 的前面、后面都是任意的，真正确定的只有中间那两个字，索引拿不到一个完整的值，就不知道往哪走。\n\n这类查找叫 keyword search（关键词查找，在一堆文本里按词找），要用专门做全文检索（full-text search）的索引结构。那是另一类结构，15-445 在这一段只说到「前面讲的索引结构都不适合」，这个单元不展开；`LIKE` 写法本身精不精确（会不会匹配到别的词）这次也不管。\n\n## 归类时看什么\n\n1. `WHERE` 里给的是一个完整的值 → point query。\n2. `WHERE` 里给的是一段（`BETWEEN ... AND ...`、`>`、`<`）→ range query。\n3. 只在值的中间取了一小段（`LIKE '%…%'`）→ 两类都不是，要换另一类索引结构。", "terms": [{"explain": "DBMS 额外维护的一个数据结构，用若干个属性的值（key）定位到一条记录所在的位置。", "id": "db.index.index", "term": "index（索引）"}, {"explain": "point query（点查询）是给一个 key，问它对应的记录；range query（范围查询）是给一个区间，找出区间内的所有记录。", "id": "db.index.point_vs_range_query", "term": "point query / range query（点查询 / 范围查询）"}], "checkpoint": {"type": "choice", "prompt": "下面三条查询各属于哪一类？\n\n```sql\n-- A\nSELECT * FROM users WHERE id = 42;\n\n-- B\nSELECT * FROM orders WHERE created_at BETWEEN '2026-01-01' AND '2026-01-31';\n\n-- C\nSELECT * FROM articles WHERE title LIKE '%索引%';\n```", "concept": "db.index.point_vs_range_query", "options": ["A 是 point query，B 是 range query，C 两类都不是", "A 是 point query，B 是 range query，C 是 range query", "A 是 range query，B 是 range query，C 两类都不是", "三条都是 point query（反正都要靠索引去查）"]}}, {"title": "哈希表：把 key 算成一个位置", "minutes": 25, "goal": "能用哈希函数和槽位数算出某个 key 落在哪个槽，并说出碰撞是什么、哈希表为什么做不了顺序扫描。", "watch": "Hash Tables · 视频 10:18-24:33", "explain": "第 1 节的索引要回答的是一件具体的事：给一个 key，它在不在、在哪儿。要回答得快，就得从 key 直接算出位置，而不是把整张表从头翻到尾。这一节拆开做这件事的部件：hash table（哈希表）。\n\n## 每个 key 一个槽：三个不成立的假设\n\n偷懒到极点的做法是：给每个可能的 key 准备一个槽。key 是用户 ID，就在内存里开一个数组，7 号格子专门放 `user:7` 那条记录，查找变成「跳到 7 号格子」，一次也不用比。\n\n这个做法有三个假设，真实系统里都不成立：\n\n- **事先知道 key 有多少、长什么样。** 真实系统里 key 是陆续冒出来的，而且很稀疏：几百万个可能的用户 ID 里只用了两个，剩下的格子全空着，白白占内存。\n- **一个 key 只对应一条记录。** 一个用户有两个手机号时，一个格子放不下。\n- **有一个恒等映射**：任何 key 都能一步变成一个独一无二的槽号。整数勉强可以，变长字符串就不行。\n\n所以真实的做法反过来：只开一个小数组，再用一个函数把任意 key 压到这个小范围里。\n\n## hash function（哈希函数）\n\n**hash function**（哈希函数）：一个函数，把任意长度的 key（一串字节）算成一个定长的整数，通常是 32 位或 64 位。\n\n这里的「函数」就是你熟悉的意思：同一个输入永远得到同一个输出。`alice` 今天算出 6280，明天还是 6280。正因为如此，同一个 key 每次都能定位到同一个位置。\n\n数据库选哈希函数只看两件事：\n\n- **算得快**：每插入、每查找一次都要算一遍。O(1) 只是一个阶，常数一样要命——如果一个哈希函数算一次要 100 毫秒，那 O(1) 也救不回来。\n- **碰撞少**：不同的 key 尽量铺开，不要挤在一处。\n\n这两件事是反着走的，取中间就好。最快的哈希函数是「不管什么 key 都返回 1」，快到寄存器里一步就完，但所有 key 全挤在同一个位置。\n\n哈希函数内部怎么实现（移位、乘法、异或……）这个单元完全不用管，只要记住它交给你的东西：一个定长的整数。所以：\n\n- **不用 SHA-256 这类密码学哈希函数。** SHA-256 为了抗攻击故意设计得算起来贵、而且难从结果反推原文——那是给密码、签名用的。数据库的哈希值只在系统内部用来找位置，不需要这两个性质，只需要快和碰撞少。\n- **不自己设计哈希函数。** 分布均匀不均匀要在真实数据上才看得出来，自己写的容易在某些数据上挤成一堆。直接用已经被大量数据检验过的现成实现（目前常用的是 xxHash）。\n\n## hash table（哈希表）：哈希值变成槽号\n\n**hash table**（哈希表）：一个不保持顺序的关联数组，把 key 映射到 value，靠哈希函数算出 key 在表里的位置。\n\n「关联数组」你已经用过了：Python 的 dict 就是——`d[\"alice\"] = 30`，用 `alice` 找到 30。dict 内部就是一张哈希表。\n\n哈希表内部是一块固定大小的数组，每个格子叫一个 slot（槽），编号从 0 开始。定位分两步：\n\n1. 把 key 交给哈希函数，得到一个整数：`alice` → 6280。\n2. 用这个整数除以槽位数，取余数，余数就是槽号：`6280 mod 8 = 0`，`alice` 落在 0 号槽。\n\n`mod` 是**取余数**（两个整数相除之后剩下的那部分，Python 里写成 `%`）。注意取的不是商：`6280 ÷ 8 = 785`，余 0；`6011 ÷ 8 = 751`，余 3，所以 6011 落在 3 号槽，而不是 751 号槽。\n\n一张 8 槽的表，三个 key 算出来是：\n\n| key | 哈希值 | 槽号（哈希值 mod 8） |\n| --- | --- | --- |\n| alice | 6280 | 0 |\n| bob | 6011 | 3 |\n| carol | 6019 | 3 |\n\n`bob` 和 `carol` 落到了同一个槽。\n\n## collision（碰撞）\n\n**collision**（碰撞）：两个不同的 key 经过同一个哈希函数算出相同的哈希值。\n\n上表里 `bob` 和 `carol` 的哈希值并不相等（6011 ≠ 6019），是取余这一步把它们压到了同一个槽号上。对哈希表来说，这两件事的后果一样：两个 key 抢一个槽，必须有人处理。\n\n碰撞躲不掉：可能的 key（任意用户 ID、任意手机号、任意长度的字符串）几乎是无限多个，而槽的个数是有限的（8 个，真实系统里几百万个也一样有限）。key 比槽多，就一定有至少两个 key 落到同一个槽上。这不是哈希函数写坏了。\n\n理论上存在 perfect hash function（完美哈希函数）：每个不同的 key 都算出不同的哈希值。它要先知道这批 key 长什么样（额外的元数据），换一批 key 就失效，所以现实中没有系统用它。\n\n于是哈希表由两部分组成：\n\n1. **哈希函数**：把一个很大的 key 空间映射到一个小的域；\n2. **碰撞处理方案**：两个 key 抢同一个槽时怎么办。\n\n这一节只管第一部分，碰撞处理的具体做法是下一节的内容。\n\n## 槽号里没有顺序\n\n哈希函数的目标是让 key 均匀、随机地铺开，这样每个槽都不会太挤。代价是顺序没了：\n\n- 相邻的两个 key（`user:7`、`user:8`）算出来的槽号可以毫无关系；\n- 从槽号看不出 key 的大小：1 号槽里的 key 不一定比 5 号槽里的 key 小。\n\n所以哈希表能很快回答「`id = 7` 在哪」，却回答不了「`id` 在 2 到 7 之间的记录都有谁」——它没有一条能按 key 顺序一路扫下去的路径。这是哈希索引做不了 range query 的根源。\n\n复杂度：存 n 个 key 要 O(n) 的空间；查找平均 O(1)（算一次哈希、跳一个槽就找到），最坏 O(n)（所有 key 挤在一起，只能一个个看）。\n\n## 自己算一遍\n\n拿到「槽位数」和一组「已经算好的哈希值」，要做两步：\n\n1. 用`哈希值 mod 槽位数`得到每个 key 的槽号；\n2. 看哪两个 key 的槽号相同——那就是要处理的一对。\n\n下面三题检查的就是这两步，第一题要你动手算。", "terms": [{"explain": "一个函数：把任意长度的 key（字节数组）算成一个定长的整数，通常 32 位或 64 位。", "id": "db.index.hash_function", "term": "hash function（哈希函数）"}, {"explain": "一个不保持顺序的关联数组：把 key 映射到 value，靠哈希函数算出 key 在表里的位置。", "id": "db.index.hash_table", "term": "hash table（哈希表）"}, {"explain": "两个不同的 key 经过同一个哈希函数算出相同的哈希值。", "id": "db.index.collision", "term": "collision（碰撞）"}], "checkpoint": {"concept": "db.index.hash_function", "prompt": "一个哈希表有 8 个槽，编号是 0 到 7。下面三个 key 的哈希值已经算好：\n\n| key | 哈希值 |\n| --- | --- |\n| user:7 | 2913 |\n| user:9 | 4385 |\n| user:2 | 6194 |\n\n槽号 = 哈希值 mod 8。依次填四个空：\n\nuser:7 的槽号是 ____\nuser:9 的槽号是 ____\nuser:2 的槽号是 ____\n落在同一个槽里的那两个 key（写成「key1 和 key2」）是 ____", "type": "fill"}}, {"title": "碰撞了怎么办：线性探测、装载因子与删除", "minutes": 35, "goal": "能按线性探测的规则手推一次插入和一次查找，说出查找什么时候可以停，并解释删除为什么要留 tombstone。", "watch": "Hash Tables（#07）· 视频 26:08-40:36", "explain": "## 碰撞了怎么办\n\n第 2 节讲过：哈希表由两部分组成——哈希函数（把任意长度的 key 算成一个定长整数），和碰撞处理方案。perfect hash function 只存在于理论，所以两个不同的 key 算到同一个槽（collision）一定会发生，必须有一套规则说清「起点那个槽已经有人了，接下来怎么办」。\n\n这一节看最简单的一套规则：**linear probe hashing（线性探测哈希）**——一个定长的槽位数组，哈希值 mod 槽位数得到起点，然后线性往下扫，找空槽或目标 key。\n\n下面的例子都直接给哈希值（真实系统里由哈希函数算出来，第 2 节看过挑哈希函数的标准）。mod 就是取余数：22 mod 8 = 6，因为 22 ÷ 8 余 6。\n\n## 插入：从起点往下找第一个空槽\n\n插入三步：\n\n1. 用哈希值算起点槽号：哈希值 mod 槽位数（n 是槽位数，就是第 2 节算落点用的那个式子）。\n2. 起点那个槽空着，就把 key 放进去。\n3. 起点被占了，就看下一个槽（槽号 + 1），一直到第一个空槽，把 key 放进去。扫到最后一个槽还没有空位，就**回到槽 0 继续**——数组是当环用的。\n\n因为数组当环用，插入时要记住自己从哪个槽出发：一路扫回起点，说明表里已经没有空位了。\n\n演示一次。8 个槽（槽号 0–7），按 P、Q、R、S 的顺序插入：\n\n| key | 哈希值 | 起点（哈希值 mod 8） | 沿途看到的槽 | 最终落点 |\n| --- | --- | --- | --- | --- |\n| P | 15 | 7 | 槽 7 是空的 | 槽 7 |\n| Q | 23 | 7 | 槽 7 被 P 占 → 槽 7 后面没有了，绕回槽 0，空 | 槽 0 |\n| R | 31 | 7 | 槽 7 被 P 占 → 绕回槽 0 被 Q 占 → 槽 1 空 | 槽 1 |\n| S | 8 | 0 | 槽 0 被 Q 占 → 槽 1 被 R 占 → 槽 2 空 | 槽 2 |\n\n插完以后表是这样（`-` 表示空槽）：\n\n```\n槽号:   0    1    2    3    4    5    6    7\n内容:   Q    R    S    -    -    -    -    P\n```\n\nP 的哈希值是 15，Q 的哈希值是 23，最后 P 住在槽 7、Q 住在槽 0——中间就发生了「绕回开头」。\n\n## 查找：遇到空槽就停\n\n查找走同一条路：从起点开始，逐个槽拿槽里存的 key 和要找的 key 比。\n\n- 槽里正是要找的 key：找到了。\n- 槽里是别的 key：往下走一个槽，继续比。\n- 遇到空槽（`-`）：**停**，断定这个 key 不在表里。\n\n为什么可以这么断定？因为插入也走同一条路：一个 key 如果插进来过，它一定落在从它的起点往下的**第一个空槽之前**。所以从起点扫到第一个空槽还没碰上它，就说明它从来没进来过。\n\n这条规则有个前提：**槽里必须存原来的 key**（第 2 节讲过，哈希表存的是 key-value 对）。槽里只放 value 的话，扫过去没办法判断这个槽是不是自己要找的那个 key。\n\n演示：查一个从没插入过的 U（哈希值 39）。39 mod 8 = 7，起点槽 7：槽 7 是 P，不是 U → 槽 0 是 Q → 槽 1 是 R → 槽 2 是 S → 槽 3 是空的 → 停。结论：U 不在表里。这次扫了 4 个槽才停下——线性探测的正常代价：表越挤，扫得越长。\n\n## 删除：不能把槽清空\n\n现在删掉 Q（它在槽 0）。最直接的做法是把槽 0 变回空槽。\n\n问题马上出现：再查 S（哈希值 8，起点槽 0），槽 0 是空的 → 按「遇到空槽就停」的规则，查找第一步就停下，得出「S 不在表里」——可 S 明明在槽 2。\n\n根子是：查找靠「遇到空槽就停」判断 key 不存在，而这个槽一被清空，就在 S 的查找路径上摆了一个假的终点。\n\n两种处理办法：\n\n1. **把删掉的位置后面那一串 key 重新算位置、往前挪。** 视频里老师问台下这个办法行不行，学生摇头——要重新处理一大串 key，还可能引起连锁挪动，实际系统里没人这么做。\n2. **在删掉的槽上留一个 tombstone（墓碑标记）**：表示「这里被逻辑删除了」。\n\n留 tombstone 之后：\n\n- 查找扫到 tombstone，**不当它空槽**，继续往下扫。所以查 S 时：槽 0 是 tombstone → 继续 → 槽 1 是 R（不是 S）→ 继续 → 槽 2 找到 S。\n- 插入新 key 时，tombstone 占的槽可以当空槽用，新 key 放进去。\n- 代价：tombstone 占的槽要算进装载因子（下面讲），长期存在的哈希表还需要有人定期把 tombstone 真正清掉。\n\n### 为什么能行\n\n查找依赖的不变量是：从起点到目标 key 之间不能出现真正的空槽。tombstone 顶住了这个位置，所以「遇到空槽就停」这条规则仍然成立。\n\n## 装载因子：什么时候该换一张大表\n\n**load factor（装载因子）** = 已被占用的槽位数 ÷ 总槽位数（tombstone 占着的槽也算占用）。\n\n为什么要盯它：一次探测要扫多长，取决于表有多满。表越满，插入越容易一路扫过去，查找越难碰到空槽；特别满的时候，一次插入几乎要扫过整个数组（第 2 节给的「平均 O(1)」是在表不满的前提下）。\n\n所以每个系统定一个阈值（例如 70%）：一旦超过，就停止插入，另开一张两倍大的表，把老表里所有 key 重新哈希放进去。（一开始就把表开大一点可以少做这一步，代价是浪费内存。）\n\n这一步要停下来做：在它做完之前，所有线程都被挡住。\n\n上面那张演示表有 8 个槽、占着 4 个，装载因子 4 ÷ 8 = 50%，离阈值还远。\n\n## 这次可以不管\n\n- 别的碰撞处理方案（比如视频里提到的 Robin Hood、cuckoo 那两种）；\n- 一列里有重复值时（非唯一 key）哈希表怎么放；\n- tombstone 具体记在哪、怎么定期清理。", "terms": [{"explain": "一种哈希表：一个定长的槽位数组，哈希值 mod 槽位数得到起点，然后线性往下扫，找空槽或目标 key。", "id": "db.index.linear_probe", "term": "linear probe hashing（线性探测哈希）"}, {"explain": "哈希表里已被占用的槽位占全部槽位的比例。", "id": "db.index.load_factor", "term": "load factor（装载因子）"}, {"explain": "删除时留在槽位上表示「这里被逻辑删除了」的标记，让后来的查找不会在这里误以为后面没有这个 key。", "id": "db.index.tombstone", "term": "tombstone（墓碑标记）"}], "checkpoint": {"type": "fill", "prompt": "一个线性探测哈希表有 8 个槽（槽号 0–7），一开始全部是空的。下面 5 个 key 按 A、B、C、D、E 的顺序插入，括号里是已经算好的哈希值：A (30)、B (22)、C (38)、D (12)、E (40)。起点槽号 = 哈希值 mod 8。\n\n① A 落在槽 ____\n\n② B 落在槽 ____\n\n③ C 落在槽 ____\n\n④ D 落在槽 ____\n\n⑤ E 落在槽 ____\n\n插完这 5 个 key 之后，查找一个从没插入过的 key F（哈希值 46）。⑥ F 停在槽 ____（填它不再往下扫的那个槽号）", "concept": "db.index.linear_probe"}}, {"title": "哈希索引只能用等值，剩下的交给 B+Tree", "minutes": 30, "goal": "能判断一条查询能不能用哈希索引，并说出 B+Tree 的内部节点和叶子层各放什么、range query 为什么靠叶子层。", "watch": "07 Hash Tables（Andy Pavlo，Fall 2024）· 视频 1:08:58-1:09:59", "explain": "第 3 节把碰撞、装载因子、删除这三个麻烦都处理完了，那是一个能用的哈希表。这一节把它装进 database，变成 **hash index**（哈希索引）：用哈希表实现的索引——key 经过哈希函数算成一个哈希值，mod 槽位数得到槽位，槽位里存着记录所在的位置（如果存的是主键，查到主键后还要再跳一次才能拿到记录，见第 1 节）。一次定位就跳到记录，平均 O(1)。\n\n## 判据：什么条件能用哈希索引\n\n一条查询能用哈希索引，要同时满足两点：\n\n1. 条件全是「某列 = 某个值」这种等值条件；\n2. 索引涉及的那些列，查询里都给到了值。\n\n假设 `events` 表上的索引建在 `device_id` 上，逐条看：\n\n```sql\nSELECT * FROM events WHERE device_id = 7;                    -- 能：算出 7 的哈希值，定位到槽位，取记录位置\nSELECT * FROM events WHERE device_id > 7;                    -- 不能：这是范围条件\nSELECT * FROM events WHERE device_id BETWEEN 100 AND 200;    -- 不能：这也是范围条件\n```\n\n范围条件用不上的原因在第 2 节：哈希把 key 的顺序打散了——槽位 3 里的 key 可能比槽位 7 里的大，也可能小。所以「比 7 大的下一条记录在哪个槽」没有位置可找：既不知道从哪个槽开始，也不知道下一个该看哪个槽。\n\n一个索引也可以建在多列上，key 是这几列拼起来的值。索引建在 `(device_id, event_time)` 上时：\n\n```sql\nSELECT * FROM events WHERE device_id = 7;                               -- 不能：key 少一列，算不出哈希值\nSELECT * FROM events WHERE device_id = 7 AND event_time = '2026-10-01 10:00:00';  -- 能：两列给全了\n```\n\n第一条定位不到槽位：拼起来的 key 少了 `event_time`，算不出哈希值。要用上这个索引，查询把两列都给到值。\n\n## 建索引的 SQL\n\n```sql\nCREATE INDEX idx_events_device ON events (device_id);\n```\n\n`CREATE INDEX` 是建索引的语句，`idx_events_device` 是你给这个索引起的名字。数据库里默认建出来的是 B+Tree——99% 的情况都这样。Postgres（和 SQLite 同类的另一种数据库）里要显式写 `USING HASH` 才建哈希索引：\n\n```sql\nCREATE INDEX idx_events_device ON events USING HASH (device_id);\n```\n\n`USING` 表示「用哪种索引结构」，`HASH` 就是第 3 节那种线性探测哈希表。所以「哈希索引只能做等值」落地成一句话：这个索引对涉及它的 `=` 条件有用，别的条件要另建一个 B+Tree 索引。\n\n## B+Tree：内部节点指路，叶子层放数据\n\n范围查询向索引要两件事：按 key 的比较走到「起点」，再从起点顺着 key 的顺序把后面的记录一个个取出来。**B+Tree** 就是为这两件事设计的：一棵有序的多路平衡树。拆开看：\n\n- 树：节点分层，最上面一个根节点，每个节点存着指向下一层若干节点的位置。「多路」指一个节点可以指向多个孩子；「平衡」指从根走到任何一个叶节点，经过的层数都一样。\n- 内部节点放的是分隔 key（从下面的节点里抄上来的边界值），只做比较：给定的 key 比它小就走左边那个孩子，否则走右边。所以在内部节点上看到一个 key，只表示「往这边走」，不表示这条记录存在。\n- 叶子层放全部 key 和它们对应的记录位置，按 key 的值排好序；每个叶节点里还存着下一个叶节点的位置，这个位置叫 sibling pointer（兄弟指针）。顺着它往右走，就能一个叶节点接一个叶节点地读完整条有序序列。\n\n## leaf scan 与 range query\n\n从一个叶节点出发、顺着 sibling pointer 往右读一串叶节点，这个动作叫 **leaf scan**（叶层扫描）。range query 就是两段动作接起来：先用内部节点一路比较到起点所在的叶节点，再 leaf scan 往下读，读到条件不再满足就停——叶层是按 key 排好序的，后面的一定也不满足。\n\nleaf scan 也是「只给索引第一列也能用上」的原因：`WHERE device_id = 7` 在 `(device_id, event_time)` 的 B+Tree 上，先按 device_id 走到第一个匹配位置，再顺着叶层把 device_id = 7 的记录读完。哈希索引给不了这个，缺一列就算不出哈希值。\n\n## 自己画一遍\n\n拿一张纸（或一个文本文件）画一棵小 B+Tree：最下面并排三个叶节点，每个里写两三个按从小到大排好的 key，并画出从每个叶节点指向右边邻居的箭头；上面画两层内部节点，每层写一个分隔 key 和指向两个孩子的箭头。画完对照定义检查两点：全部 key 是不是都在叶层出现；顺着箭头能不能从最左的叶节点一路走到最右。\n\n## 这次可以不管的\n\n- B+Tree 插入新 key 时节点满了要怎么调整、删除后要怎么处理：第 5 节。\n- 多个线程同时改 B+Tree 时怎么保护：第 6 节。\n- 哈希索引在磁盘上的具体布局：这个单元不展开。", "terms": [{"explain": "用哈希表实现的索引：key 经过哈希定位到槽位，取出里面存的记录位置（或主键）再跳过去。", "id": "db.index.hash_index", "term": "hash index（哈希索引）"}, {"explain": "一棵有序的多路平衡树：叶子层按 key 顺序保存全部 key 并连成链表，上面的内部节点只放用来指路的分隔 key。", "id": "db.index.b_plus_tree", "term": "B+Tree"}, {"explain": "顺着叶层的 sibling pointer 从左到右扫一遍叶节点（索引迭代器就是这么实现的）。", "id": "db.index.leaf_scan", "term": "leaf scan（叶层扫描）"}], "checkpoint": {"type": "choice", "prompt": "下面四条查询，哪一条能用哈希索引定位到记录？", "concept": "db.index.hash_index", "options": ["索引建在 device_id 上：SELECT * FROM events WHERE device_id = 7;", "索引建在 device_id 上：SELECT * FROM events WHERE device_id > 7;", "索引建在 (device_id, event_time) 上：SELECT * FROM events WHERE device_id = 7;", "索引建在 device_id 上：SELECT * FROM events WHERE device_id BETWEEN 100 AND 200;"]}}]}, {"title": "B+Tree：默认结构，和它怎么扛并发", "sections": [{"title": "B+Tree 会变：分裂、合并与借 key", "minutes": 30, "goal": "能说出一次插入或删除会让哪些节点发生变化，并解释为什么「这次操作安不安全」要一路判断下去。", "watch": "Index Concurrency Control（#10）· 视频 34:19-47:15：删除 44 之后从兄弟借 41、插入 45 / 25 触发叶节点分裂的那一段", "explain": "## 第 4 节的树是静的，索引是动的\n\n第 4 节看到的是 B+Tree 的形状：内部节点放分隔 key 指路，叶子层按 key 顺序存全部 key、用 sibling pointer 连成链表。查找只是走一遍，不改任何东西。\n\n索引还要能插能删：一次插入让某个节点多一个 key，一次删除让它少一个 key。装不下或者太空的时候，改动就不止这一个节点。这一节跟着一次插入和一次删除，看清哪些节点变了。**split / merge / sibling stealing（分裂 / 合并 / 向兄弟借 key）** 就是三个动作。\n\n## 节点装不下：split（分裂）\n\n每个节点能放的 key 有上限。下面所有例子里约定：一个节点最多放 3 个 key。到了上限还要往里塞，节点就会变得一边大一边小，各条路径的深度也不一样；做法是另开一个节点、把 key 对半分，这样所有叶节点始终在同一层，查找走的步数不变。\n\n往一个已经有 3 个 key 的叶节点里插第 4 个 key，就是「装不下」。**split（分裂）** 做三件事，顺序不能换：\n\n1. **接指针**：新建一个叶节点，把老节点的 sibling pointer 改成指向它，它的 sibling pointer 指向老节点原来指的那个叶节点。叶子层的链表（第 4 节的 leaf scan 靠它）在任何时刻都不能断。\n2. **分 key**：4 个 key 按大小对半分，小的两个留在老节点，大的两个进新节点。\n3. **改父节点**：在父节点里加一个分隔 key，值取新节点里最小的那个 key。\n\n第 3 步必须最后做，因为要写的那个值得等 key 分完才知道。分隔 key 的含义沿用第 4 节：内部节点里的每个分隔 key，是它右边那个子节点里最小的 key。\n\n## 跟着一次插入走一遍\n\n```\n根: [ 30 ]\n |- 叶 L1: [10, 20, 25]\n |- 叶 L2: [30, 40, 50]\n```\n\n插入 key 22：\n\n- 从根出发比较：22 比 30 小，走左边到 L1（30 是 L2 里最小的 key，比它小的都在左边）。\n- L1 已有 3 个 key，加 22 就是 4 个，超过上限，要 split。\n- 建 L3，接指针：L1 的 sibling pointer 改成指向 L3，L3 的 sibling pointer 指向 L2。\n- 四个 key 排好是 10、20、22、25，对半分：L1 留下 [10, 20]，L3 拿 [22, 25]。\n- 根里加一个分隔 key 22（L3 里最小的 key），从 [30] 变成 [22, 30]。\n\n改完长这样：\n\n```\n根: [ 22, 30 ]\n |- 叶 L1: [10, 20]       22 以下走这里\n |- 叶 L3: [22, 25]       22 到 29 走这里\n |- 叶 L2: [30, 40, 50]   30 及以上走这里\n```\n\n## 父节点也满了：一路往上\n\n上面那次分裂里根只用了 2 个 key，还装得下，改动到叶层就停。如果父节点本来就有 3 个 key，加上这一个就是 4 个，同样要 split：新建一个内部节点、分走一部分分隔 key、再往它的父节点加一个分隔 key。一层层往上，直到某一层还有空位。\n\n连根都满了，就新建一个根：老根和分裂出来的新兄弟成为新根的两个孩子，树整体高一层。这时还要改「指向根的那个位置」——DBMS 里通常记成一个 **root page ID**（根节点所在的页编号），一切查找都从它开始；根换了它必须指向新根，否则新根没人找得到。\n\n（这次可以不管：内部节点分裂多一个细节——分出去的那个分隔 key 是「推」上去的、自己不再留。这一节的例子和题目都只考叶节点分裂。）\n\n## 删除：太空了就 merge 或借 key\n\n删除先照常从根走到 key 所在的叶节点，把它删掉，再看删完够不够。\n\n约定同样：一个节点最多 3 个 key，那么非根节点至少有 2 个 key 才算够，只剩 1 个就是「不足半满」。两个办法：\n\n- **向兄弟借 key（sibling stealing）**：隔壁兄弟的 key 够多（借走一个还剩至少 2 个），就转一个过来。借完还要改父节点的分隔 key——兄弟那边最小的 key 变了，指路的牌子得跟着变。原讲解里的例子就是删掉 44 之后，从兄弟那儿把 41 移过来。\n- **合并（merge）**：兄弟也没有多余，就把两个节点的 key 并到一个里（总共不超过 3 个），再从父节点删掉那个多余的分隔 key——子节点只剩一个，指路的牌子要少一个。\n\n从父节点删掉分隔 key，又可能让它不足半满，于是同样的办法往上处理。传到根：根只剩 1 个 key 时删掉它，整棵树能矮一层——根换成它唯一剩下的那个孩子，root page ID 也跟着改。\n\n## 为什么「安不安全」要一路判断下去\n\n上面这些改动有个共同点：某个节点会不会变，取决于它下面发生了什么。\n\n- **插入**：一个节点还有空位（key 数不到 3），就算下面分裂、推上来一个分隔 key，它也放得下、自己不会分裂，改动到它这里就停。这就是「这个节点对这次插入是安全的」。\n- **删除**：一个节点还有 2 个或以上 key，删掉一个也还在半满以上，不会去借 key，更不会合并——同样是安全的。\n- 「安全」说的是它不会把改动继续往上传，不是说它不变：它可能照样要收下从下面推上来的那个分隔 key（插入 22 的例子里，根就收下了一个新的分隔 key）。\n\n越靠上的节点越难判断：它的孩子会不会分裂或合并，只有往下走才知道。比如插入 45（落在 L2，L2 是满的），L2 会不会 split 只有走到 L2 才知道；在那之前，谁也说不准它上面的节点这次会不会被改到。所以判断只能从上往下，一路看到叶节点。\n\n这个判断就是下一节讲多个线程同时改索引时要用的依据：不确认子节点安全，就不能放开父节点。", "terms": [{"explain": "B+Tree 的插入在节点放不下时 split（新建一个节点、把 key 分过去、往父节点加一个分隔 key），删除在节点不足半满时 merge 或从兄弟节点借 key。", "id": "db.index.b_plus_tree_split_merge", "term": "split / merge / sibling stealing（分裂 / 合并 / 向兄弟借 key）"}], "checkpoint": {"concept": "db.index.b_plus_tree_split_merge", "prompt": "这棵小 B+Tree 每个节点最多放 3 个 key：\n\n```\n根: [ 30 ]\n |- 叶 L1: [10, 20, 25]\n |- 叶 L2: [30, 40, 50]\n```\n\n现在插入 key 22。它落在 L1，L1 装不下，发生一次 split。按 ①②③ 的顺序填三个空（每个空里填 key，多个 key 用英文逗号隔开，如 `10, 20`）：\n\n① 分裂后 L1（原来那个叶节点）里剩下的 key：____\n\n② 新建立的那个叶节点里的 key：____\n\n③ 父节点（根）里新增的分隔 key：____", "type": "fill"}}, {"title": "多个线程同时改索引：latch 与 latch crabbing", "minutes": 30, "goal": "能说出 latch 和 lock 的区别，并按 latch crabbing 判断一次插入里父节点的 latch 什么时候可以放开。", "watch": "Index Concurrency Control · Latch Crabbing（闩锁抓取）与乐观方式 · 视频 36:52-52:19", "explain": "## 多个线程同时改一棵 B+Tree\n\n第 5 节看到：一次插入可能让叶节点 split，把新的分隔 key 往上传，一路改到父节点，连根都可能换掉。真实数据库里同时有很多线程在读、在写同一棵 B+Tree：T1 正在挪 M 里的指针和分隔 key，T2 正顺着 M 往下走，T2 就可能看到改了一半的状态（race condition）。\n\n这一节解决一件事：**每个线程在往下走的路上，什么时候拿住节点、什么时候可以放开**。\n\n## latch：加在数据结构里的轻量同步原语\n\n**latch**（闩锁）是 DBMS 内部用来保护数据结构、由系统程序员自己加在数据结构里的轻量同步原语，只有两种模式：\n\n- **read（共享）**：多个线程可以同时持有——大家都在读，互不影响；\n- **write（独占）**：一次只能一个线程持有，别的线程想拿（不管想读还是想写）都得等。\n\n## latch 和 lock 的分工\n\n数据库里要防的两件事，时间尺度差得很远：\n\n| | 保护什么 | 一次拿多久 | 谁负责加 |\n|---|---|---|---|\n| latch | 内部数据结构（B+Tree 的节点、指来指去的指针） | 微秒级：进去挪几个指针就出来 | 系统程序员写在数据结构的代码里 |\n| lock | 数据库的逻辑内容（表、记录里的数据） | 毫秒到小时：一次业务操作可能一直拿着 | 数据库的并发控制协议 |\n\n拿一个能持续几小时的机制去保护几微秒的指针改动，等于让所有线程排长队，所以分成两套。\n\n两者还有一个差别：数据库对 lock 做全局的死锁检测（发现两个线程互相等着对方的锁，就挑一个回滚），对 latch 不做。所以两个线程各拿了一半 latch、互相等下去这种死锁，只能靠写代码时的纪律避免——latch crabbing 就是这条纪律。\n\n## latch crabbing（闩锁抓取）\n\n**latch crabbing / latch coupling** 是树结构从上往下访问时的加锁协议：\n\n1. 先拿父节点的 latch；\n2. 顺着指针下到子节点，拿子节点的 latch；\n3. 确认子节点**安全**——这次操作不会让它 split 或 merge（第 5 节的判断依据：插入时节点还有空位就安全，删除时节点不止半满就安全）——才释放父节点的 latch；\n4. 一路重复到叶节点。\n\n第 3 步是整条协议的关键：**不确定子节点安全，就不能放父节点的 latch**。改动是从下面一路传上来的（叶子 split 会往父节点加分隔 key，可能一路上传到根），这时候放了父的 latch，别的线程就能改掉它，我们手里「从父该往哪走」这个信息就作废了。\n\n（名字里的 crabbing 是对动作的比方：像抓着单杠往下挪，先抓住下一根，才松开上一根。它只是名字的来由。）\n\n## 读操作：一路 read latch，拿到子就放父\n\n线程要在一棵 R → M → L 的树里找一个 key：\n\n1. 拿 R 的 read latch；\n2. 下到 M，拿 M 的 read latch → 放 R 的 read latch；\n3. 下到 L，拿 L 的 read latch → 放 M 的 read latch；\n4. 在 L 里找到 key，放 L 的 read latch。\n\n每一步拿到子节点的 read latch 就能放父节点的。原因：读不会 split/merge，父节点不可能被这次操作改到；父节点里的指针我们只用一次，知道下一步去哪就够了。\n\n## 一次插入：一步步判断子节点安不安全\n\n场景：叶节点 L 已经满了，这次插入必然让 L split；M 还有空位，R 也有空位。\n\n```\n        R（根，还有空位）\n        |\n        M（中间节点，还有空位）\n        |\n        L（叶节点，已经满了）\n```\n\n1. 拿 R 的 write latch。\n2. 下到 M，拿 M 的 write latch。M 安全吗？M 还有空位，就算 L split 往上传一个新的分隔 key，M 也放得下、不会 split → M 安全 → **放 R 的 latch**（R 这次不会被改到）。\n3. 下到 L，拿 L 的 write latch。L 安全吗？L 满了，这次插入会让它 split，split 会给 M 加一个分隔 key → M 会被改到 → **M 的 latch 不能放**，要一直拿到 M 改完。\n4. L split：新建一个叶节点，把一半 key 挪过去，接好 sibling pointer，把新的分隔 key 加进 M。全部改完再释放，**从上往下放**（先放 M，再放 L）。\n\n第 4 步为什么从上往下放：拿着 M 的 latch，等于从 M 往下的整棵子树都被你挡住；先放 M，别的线程才能立刻从上面进来。反过来的顺序结果也对，只是会多挡一会儿。\n\n一个节点的 latch 要拿到「确定它下面不会再传改动上来」为止。这个信息只能靠继续往下走才拿到，所以每拿到一个子节点的 latch，都先问一句：这次操作会不会让这个子节点 split/merge？会，它的父就还得再拿一会儿。\n\n如果每次写都老老实实从根拿到叶、一步不放（悲观 pessimistic 做法），整棵树在这段时间里就是单线程：根上挂着 write latch，别的线程连拿根的 read latch 都不行。\n\n## 乐观方式：先假设这次不会 split/merge\n\n真实数据库里每个节点能放几百个 key，一次 insert/delete 真的把改动传到根的几率非常低。所以有更快的做法，叫 **乐观（optimistic）latch coupling**：\n\n1. 先假设这次不会 split/merge，一路只拿 **read latch** 往下（read latch 能共享，别的线程可以同时往下走）；\n2. 到了叶节点才用 write latch，把改动做完；\n3. 回头检查这次到底有没有 split/merge：\n   - 没有 → 假设成立，结束；\n   - 有 → 假设错了，退回去，改用悲观方式：从根开始一路 write latch 往下重做一遍。\n\n代价是假设错了要整个重做一遍。前面一路只拿 read latch、什么都没改，所以重来是干净的。", "terms": [{"explain": "DBMS 内部用来保护数据结构、由系统程序员自己加在数据结构里的轻量同步原语，只有 read（共享）和 write（独占）两种模式。", "id": "db.index.latch", "term": "latch（闩锁）"}, {"explain": "树结构从上往下访问时的加锁协议：先拿父节点的 latch，再拿子节点的 latch，确认子节点「安全」（这次操作不会让它 split/merge）后再释放父节点的 latch。", "id": "db.index.latch_crabbing", "term": "latch crabbing / latch coupling（闩锁抓取）"}], "checkpoint": {"type": "choice", "prompt": "latch 和 lock 都用来挡住别的线程，但它们分工不同。下面哪一句说得对？", "concept": "db.index.latch", "options": ["latch 保护 B+Tree 的节点和指针这类内部数据结构，一次只拿微秒级；lock 保护表、记录里的数据，一次可能拿毫秒到小时。", "latch 保护表、记录里的数据，一次可能拿毫秒到小时；lock 保护 B+Tree 的节点和指针这类内部数据结构。", "latch 由数据库的并发控制协议统一管理，所以数据库会替 latch 做全局死锁检测。", "latch 和 lock 是同一个东西的两个名字，只是前者拿的时间短、后者拿的时间长。"]}}]}]};</script>
+<script>window.VERSIONS={"2":[{"key":"orig","name":"原版","ref":"备课 agent 现在的产出，没改。"},{"key":"A","name":"A · 规则版","ref":"参考 Sedgewick《Algorithms》§3.4 和 Open Data Structures §5.2：先给一条不变量，每个操作都对照它说明为什么对，代价给具体数字。","explain":"## linear probing（线性探测）\n\nlinear probing 是一种处理碰撞的方案。表是一个有 n 个槽的数组，key 的起点槽是 `hash(key) mod n`；起点被占了，就依次看下一个槽（看到末尾再绕回槽 0），直到找到这个 key 或者遇到一个空槽。槽里存完整的 key 和 value，扫描时才能逐个比对。\n\n整套方案靠一条不变量撑着：**一个 key 如果在表里，它一定在从起点往后数、第一个空槽之前。**\n\n## 三种操作\n\n| 操作 | 规则 | 为什么对 |\n| --- | --- | --- |\n| 插入 | 从起点往后，放进第一个空槽 | 不变量就是插入这样建立起来的 |\n| 查找 | 从起点往后比对；遇到这个 key 就是命中，遇到空槽就是不存在 | 按不变量，空槽之后不可能有它 |\n| 删除 | 不清空槽，改成 tombstone（墓碑） | 清空会在别的 key 的路上造出一个空槽，不变量就破了 |\n\n例子：8 个槽，依次插入 P、Q、R、S，哈希值分别是 15、23、31、8：\n\n```\n槽号  0  1  2  3  4  5  6  7\n内容  Q  R  S  -  -  -  -  P\n```\n\nQ 和 R 的起点都是 7，槽 7 已经被 P 占了，所以它们绕回去落在 0 和 1；S 的起点是 0，往后落在 2。\n\n如果删除 Q 时把槽 0 清空，再查 S 就会在槽 0 停下，误判 S 不存在。留下墓碑以后，查找把墓碑当作「有人，继续往后」，插入把墓碑当作「空位，可以占用」。\n\n## load factor（装载因子）\n\nload factor α = 被占用的槽数 ÷ 总槽数，墓碑也算被占用。假设 key 被均匀散开，平均要比对的次数是：\n\n| α | 查找命中 | 查找未命中 / 插入 |\n| --- | --- | --- |\n| 0.5 | 1.5 | 2.5 |\n| 0.75 | 2.5 | 8.5 |\n| 0.9 | 5.5 | 50.5 |\n\n未命中的代价随 1/(1−α)² 增长：α 从 0.75 到 0.9，平均比对次数从 8.5 次涨到 50 次。\n\n所以系统会给 α 设一个上限（Open Data Structures 用 1/2，数据库里例如 70%）。超过上限，就新开一张约两倍大的表，把所有 key 重新哈希放进去，墓碑在这一步被丢掉。数据库在做完这一步之前，会挡住其他线程对这张表的访问。"},{"key":"B","name":"B · 例子版","ref":"参考《数据密集型应用系统设计》（DDIA）和 Julia Evans 的写法：一张表贯穿到底，先让它出错，再引出规则。","explain":"## 示例表\n\n下面这张表已经放了 4 个 key。每个 key 有一个起点槽，等于哈希值 mod 8；起点被占了，就往后挪一格，挪过槽 7 就回到槽 0。这种放法叫 linear probing（线性探测）。\n\n```\n槽号   0   1   2   3   4   5   6   7\n内容   Q   R   S   -   -   -   -   P\n起点   7   7   0                   7\n```\n\n第三行是每个 key 的起点。Q 和 R 的起点都是 7，槽 7 已经被 P 占了，所以 Q 落在 0，R 落在 1。\n\n## 查找\n\n查 S：起点 0 是 Q，不是 → 槽 1 是 R，不是 → 槽 2 是 S，找到了。\n\n查 U（哈希值 39，起点 7）：P → Q → R → S → 槽 3 是空的，停下，判定 U 不在表里。\n\n在空槽停下是安全的，因为插入走的也是这条路：U 如果被插入过，最晚会落在槽 3。这次查 U 比对了 4 个 key，表越满，离空槽越远。\n\n## 删除与墓碑\n\n删除 Q，把槽 0 清空：\n\n```\n槽号   0   1   2   3   4   5   6   7\n内容   -   R   S   -   -   -   -   P\n```\n\n再查 S：起点槽 0 是空的，查找立刻停下，报告 S 不存在。可 S 还在槽 2。\n\n清空槽 0，等于在 S 的查找路上放了一个假终点。正确的做法是不清空，在原处留一个 tombstone（墓碑，下面记作 †）：\n\n```\n槽号   0   1   2   3   4   5   6   7\n内容   †   R   S   -   -   -   -   P\n```\n\n查找遇到 † 就继续往后走；插入遇到 † 可以直接占用。\n\n## 装载因子与扩容\n\nload factor（装载因子）= 被占用的槽数 ÷ 总槽数，† 也算被占用。这张表现在是 4 ÷ 8 = 0.5，查一个不存在的 key 平均要比对约 2.5 次；填到 0.9，平均要约 50 次。\n\n所以系统会设一个上限，例如 70%。超过上限，就新开一张约两倍大的表，把所有 key 重新算一遍起点放进去，† 也在这时被清掉。数据库做这一步时，会先挡住其他线程。"},{"key":"C","name":"C · 图解版","nopull":true,"ref":"参考 CMU 15-445 的课件节奏：一张卡片讲一条规则，图在前，规则和原因各一句。","explain":"## 不变量\n\n**一个 key 如果在表里，它一定在从它的起点往后数、第一个空槽之前。**\n\n## 规则 1 · 插入\n\n```\n起点 = 哈希值 mod 8\n\n插入 Q（哈希值 23 → 起点 7）\n槽号   0   1   2   3   4   5   6   7\n之前   -   -   -   -   -   -   -   P    ← 槽 7 被 P 占了\n之后   Q   -   -   -   -   -   -   P    ← 绕回槽 0，放下\n```\n\n到末尾就回到槽 0，整个数组当成一个环来用。\n\n## 规则 2 · 查找\n\n```\n查 U（哈希值 39 → 起点 7）\n槽号   0   1   2   3   4   5   6   7\n内容   Q   R   S   -   -   -   -   P\n顺序   2   3   4   5               1\n```\n\n数字是比对的顺序：从槽 7 开始，第 5 步遇到空槽停下。U 要是插入过，最晚会落在槽 3。槽 3 是空的，所以 U 不在表里。\n\n## 规则 3 · 删除\n\n```\n删除 Q 后，两种做法\n槽号   0   1   2   3   …   7\n清空   -   R   S   -   …   P    查 S：槽 0 空，停 → 误判不存在\n墓碑   †   R   S   -   …   P    查 S：† → R → S，找到\n```\n\n查找把 † 当作有人，插入把 † 当作空位。\n\n## 规则 4 · 扩容\n\n| 装载因子 | 0.5 | 0.75 | 0.9 |\n| --- | --- | --- | --- |\n| 查一个不存在的 key，平均比对次数 | 2.5 | 8.5 | 50.5 |\n\n装载因子 = 被占用的槽数 ÷ 总槽数（† 也算）。超过上限（例如 70%）就新开一张约两倍大的表，把所有 key 重新放一遍，† 也在这时被丢掉。"}]};</script>
+<script>
+(function () {
+  const U = window.UNIT;
+
+  // Editorial layer: a title, a one-sentence dek (the section's conclusion) and a card figure per section, in reading order.
+  // INVARIANT: titles are topic nouns the reader already has; never a question, its answer, or a colon subtitle.
+  const PARTS = ["哈希索引", "B+Tree 索引"];
+  const ED = [
+    { title: "点查询与范围查询",
+      dek: "索引能回答两类查询：给完整 key 找记录的点查询，给 key 区间找记录的范围查询。",
+      hook: `<code>WHERE title LIKE '%索引%'</code><div class="cap">按关键词查找：两类都不是，索引用不上</div>` },
+    { title: "哈希表",
+      dek: "哈希函数把 key 算成槽号，所以能直接定位；槽号之间没有顺序。",
+      hook: `<div class="mono">alice → 6280 → 槽 0<br>bob&nbsp;&nbsp; → 6011 → 槽 3</div><div class="cap">槽号 = 哈希值 mod 8</div>` },
+    { title: "线性探测",
+      dek: "起点槽被占就往后找空槽；查找遇到空槽停下，所以删除时留墓碑，不清空。",
+      hook: `<div class="slots"><span class="on">A</span><span class="on">B</span><span class="tomb">†</span><span class="on">C</span><span></span><span></span><span></span><span></span></div><div class="cap">† 墓碑：删除后留下的标记</div>` },
+    { title: "哈希索引与 B+Tree",
+      dek: "哈希索引只能做等值查询；B+Tree 把 key 按顺序存在叶子层，等值和范围查询都能做。",
+      hook: `<div class="mono">id = 20　　　　　哈希索引 ✓　B+Tree ✓<br>id 在 20 到 30　哈希索引 ✗　B+Tree ✓</div>` },
+    { title: "节点分裂与合并",
+      dek: "节点满了就分裂，太空就向兄弟借 key 或合并；变化可能一直传到根。",
+      hook: `<svg viewBox="0 0 220 86" aria-label="叶节点分裂示意"><rect class="n new" x="85" y="4" width="50" height="20"/><text x="104" y="18">17</text><path class="hot" d="M98 24 L52 52 M122 24 L168 52"/><rect class="n" x="20" y="52" width="70" height="20"/><text x="30" y="66">5  9 13</text><rect class="n new" x="130" y="52" width="70" height="20"/><text x="140" y="66">17 20 24</text></svg><div class="cap">插入 24 后叶子分裂，17 写进父节点</div>` },
+    { title: "latch crabbing",
+      dek: "多个线程同时改 B+Tree 时，先拿到子节点的 latch、确认它安全，才放开父节点的 latch。",
+      hook: `<div class="mono">拿根 → 拿子 → 放根<br>　　　　拿孙 → 放子 …</div><div class="cap">同一时刻最多拿两层</div>` },
+  ];
+
+  const SECS = [];
+  U.parts.forEach((p, pi) => p.sections.forEach(s => SECS.push(Object.assign({}, s, { part: PARTS[pi] || p.title, pi, idx: SECS.length }, ED[SECS.length] || {}))));
+  const CN = ["一", "二", "三", "四"];
+  const pad = n => String(n).padStart(2, "0");
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const inline = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+
+  // Minimal markdown for the content this unit uses: ##/###, fences, lists, tables, paragraphs.
+  function md(src) {
+    const L = src.replace(/\r/g, "").split("\n"), out = [];
+    let i = 0;
+    while (i < L.length) {
+      const l = L[i];
+      if (!l.trim()) { i++; continue; }
+      if (l.startsWith("```")) { const b = []; i++; while (i < L.length && !L[i].startsWith("```")) b.push(L[i++]); i++; out.push({ t: "pre", h: `<pre><code>${esc(b.join("\n"))}</code></pre>` }); continue; }
+      let m;
+      if ((m = l.match(/^(#{2,3}) (.+)$/))) { out.push({ t: m[1].length === 2 ? "h2" : "h3", text: m[2], h: `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>` }); i++; continue; }
+      if (l.startsWith("|")) { const rows = []; while (i < L.length && L[i].startsWith("|")) rows.push(L[i++]); const cells = r => r.replace(/^\||\|$/g, "").split("|").map(c => c.trim()); const body = rows.filter(r => !/^\|[\s\-:|]+\|$/.test(r)); out.push({ t: "table", h: `<table><thead><tr>${cells(body[0]).map(c => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body.slice(1).map(r => `<tr>${cells(r).map(c => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>` }); continue; }
+      if (/^(\d+\.|-) /.test(l)) { const ord = /^\d/.test(l), it = []; while (i < L.length && /^(\d+\.|-) /.test(L[i])) it.push(L[i++].replace(/^(\d+\.|-) /, "")); const tg = ord ? "ol" : "ul"; out.push({ t: tg, text: it.join(" "), h: `<${tg}>${it.map(x => `<li>${inline(x)}</li>`).join("")}</${tg}>` }); continue; }
+      const p = []; while (i < L.length && L[i].trim() && !/^(```|#{2,3} |\||(\d+\.|-) )/.test(L[i])) p.push(L[i++]);
+      out.push({ t: "p", text: p.join(""), h: `<p>${inline(p.join(""))}</p>` });
+    }
+    return out;
+  }
+
+  function videoNotes(watch) {
+    // WHY: watch strings are free text with several shapes; match the lecture by its source title, the span by "视频 a-b".
+    return String(watch || "").split("；").map(w => {
+      const t = w.match(/视频\s*([\d:]+)(?:-([\d:]+))?/);
+      if (!t) return null;
+      const src = U.sources.find(s => { const m = s.title.match(/^#(\d+) - ([^(]+)/); return m && (w.includes("#" + m[1]) || w.includes(m[2].trim())); });
+      const no = src ? src.title.match(/^#(\d+)/)[1] : "";
+      const before = w.slice(0, t.index), after = w.slice(t.index + t[0].length).replace(/^：/, "");
+      const label = before.includes("：") ? before.split("：")[0] : (after || "这一节对应的片段");
+      const sec = t[1].split(":").reduce((a, b) => a * 60 + Number(b), 0);
+      const span = `${t[1]}${t[2] ? "–" + t[2] : ""}`;
+      return `<details class="side" open><summary><span class="tag">看原片</span>${esc(label)}</summary>${src ? `<a href="${esc(src.url)}&t=${sec}s" target="_blank" rel="noopener">▶ CMU #${no} · ${span}</a>` : esc(span)}</details>`;
+    }).filter(Boolean);
+  }
+
+  // ---------- cover ----------
+  function renderCover() {
+    const unitName = U.title.split("：")[0];
+    const head = "数据库索引";
+    const vids = [...new Set(U.sources.map(s => (s.title.match(/^#(\d+)/) || [])[1]).filter(Boolean).map(Number))].sort((a, b) => a - b);
+    let h = `<header class="mast"><b>CS-STUDY</b><span>数据库 · 本期：${esc(unitName)}</span></header>
+      <section class="hero">
+        <div>
+          <span class="kicker">数据库 · 索引</span>
+          <h1>${esc(head)}</h1>
+          <p class="stand">CMU 15-445 里讲索引的内容，分哈希索引和 B+Tree 索引两部分。学完的标准：拿到一个索引方案，能判断它适不适合这条查询。</p>
+        </div>
+        <div class="hero-side">
+          <div class="big">${SECS.length} 篇 · 两部分</div>
+          原片：CMU 15-445 第 ${vids.join("、")} 讲
+          <br><button class="flip" id="flip">随机打开一篇 ↻</button>
+        </div>
+      </section>`;
+    U.parts.forEach((p, pi) => {
+      const ss = SECS.filter(s => s.pi === pi);
+      h += `<section class="part"><div class="part-head"><span class="no">第${CN[pi]}部分</span><h2>${esc(PARTS[pi] || p.title)}</h2><span class="line hide-sm"></span></div><div class="grid" style="--cols:1.35fr ${"1fr ".repeat(ss.length - 1)}">`;
+      ss.forEach(s => {
+        h += `<button class="card" data-i="${s.idx}"><span class="num">${pad(s.idx + 1)}</span><h3 class="card-t">${esc(s.title)}</h3><p class="dek">${esc(s.dek || s.goal)}</p>${s.hook ? `<div class="hook">${s.hook}</div>` : ""}<span class="foot">约 ${s.minutes} 分钟${VER[s.idx] ? ` · <span class="vbadge">${VER[s.idx].length} 种讲法可对比</span>` : ""}</span></button>`;
+      });
+      h += `</div></section>`;
+    });
+    h += `<footer class="sources">资料：${U.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("　·　")}</footer>`;
+    cover.innerHTML = h;
+    cover.querySelectorAll(".card").forEach(c => c.addEventListener("click", () => open(+c.dataset.i)));
+    document.getElementById("flip").addEventListener("click", flip);
+  }
+
+  // ---------- reader ----------
+  let cur = -1;
+  const VER = window.VERSIONS || {};
+  let verSel = {};
+  try { verSel = JSON.parse(localStorage.getItem("ver") || "{}"); } catch (e) {}
+  function renderArticle(s) {
+    const vs = VER[s.idx];
+    const vk = vs ? (verSel[s.idx] || vs[1].key) : null;
+    const v = vs ? vs.find(x => x.key === vk) || vs[0] : null;
+    const explain = v && v.explain ? v.explain : s.explain;
+    const plain = x => (x.explain || s.explain).replace(/```[\s\S]*?```/g, "").replace(/[\s#|*`\-]/g, "").length;
+    const tabs = vs ? `<div class="vtabs">${vs.map(x => `<button class="vtab${x.key === v.key ? " sel" : ""}" data-v="${x.key}">${esc(x.name)}<span class="n">${plain(x)} 字</span></button>`).join("")}</div><p class="vref">${esc(v.ref)}</p>` : "";
+    const blocks = md(explain);
+    const terms = (s.terms || []).map(t => ({ t, key: t.term.split(/[（(]/)[0].split("/")[0].trim().toLowerCase(), used: false }));
+    const vnotes = videoNotes(s.watch);
+    let body = "", h2n = 0, lead = false, vPlaced = false;
+    blocks.forEach((b, bi) => {
+      // INVARIANT: a sidenote is emitted before the block it annotates so the float lines up with that block's top.
+      if (b.text) terms.forEach(x => {
+        if (!x.used && b.text.toLowerCase().includes(x.key)) { x.used = true; body += `<details class="side" open><summary><span class="tag">词</span>${esc(x.t.term)}</summary>${esc(x.t.explain)}</details>`; }
+      });
+      if (!vPlaced && b.t === "p" && bi > 0) { body += vnotes.join(""); vPlaced = true; }
+      if (b.t === "h2") { h2n++; if (h2n === 3 && s.pull && !(v && v.nopull)) body += `<blockquote class="pull">${esc(s.pull)}</blockquote>`; body += b.h.replace("<h2>", `<h2 id="h${h2n}">`); return; }
+      if (b.t === "p" && !lead) { lead = true; if (/^[一-鿿]/.test(b.text)) { body += b.h.replace("<p>", `<p class="lead">`); return; } }
+      body += b.h;
+    });
+    if (!vPlaced) body = vnotes.join("") + body;
+    terms.filter(x => !x.used).forEach(x => { body += `<details class="side" open><summary><span class="tag">词</span>${esc(x.t.term)}</summary>${esc(x.t.explain)}</details>`; });
+
+    const cp = s.checkpoint;
+    const pause = cp ? `<section class="pause"><span class="tag">检查题</span><div class="prompt">${md(cp.prompt).map(b => b.h).join("")}</div>${cp.options ? `<div class="opts">${cp.options.map(o => `<button class="opt">${inline(o)}</button>`).join("")}</div>` : ""}<div class="note">原型只记录选择，不判分。</div></section>` : "";
+
+    const nx = SECS[s.idx + 1], others = SECS.filter(x => x.idx !== s.idx && x !== nx);
+    const alt = others[Math.floor(Math.random() * others.length)];
+    const teaser = (x, lbl) => x ? `<button data-i="${x.idx}"><div class="lbl">${lbl}</div><div class="t">${esc(x.title)}</div><div class="d">${esc(x.dek || "")}</div></button>` : "";
+
+    article.innerHTML = `<span class="kicker">第${CN[s.pi]}部分 · ${esc(s.part)}</span>
+      <h1>${esc(s.title)}</h1>
+      <p class="dek">${esc(s.dek || "")}</p>
+      <div class="byline">第 ${pad(s.idx + 1)} 篇 · 读完约 ${s.minutes} 分钟</div>${tabs}
+      <div class="body">${body}${pause}</div>
+      <nav class="next">${teaser(nx, "下一篇")}${teaser(alt, "其他")}</nav>`;
+    article.querySelectorAll(".opt").forEach(o => o.addEventListener("click", () => { o.parentNode.querySelectorAll(".opt").forEach(x => x.classList.remove("sel")); o.classList.add("sel"); }));
+    article.querySelectorAll(".vtab").forEach(b => b.addEventListener("click", () => {
+      verSel[s.idx] = b.dataset.v;
+      try { localStorage.setItem("ver", JSON.stringify(verSel)); } catch (e) {}
+      const y = scroll.scrollTop; renderArticle(s); scroll.scrollTop = Math.min(y, article.querySelector(".vtabs").offsetTop);
+    }));
+    article.querySelectorAll(".next button").forEach(b => b.addEventListener("click", () => open(+b.dataset.i)));
+  }
+
+  function open(i, anchor) {
+    cur = i;
+    const s = SECS[i];
+    renderArticle(s);
+    where.textContent = `${pad(i + 1)} / ${pad(SECS.length)}　${s.part}`;
+    prev.disabled = i === 0; next.disabled = i === SECS.length - 1;
+    prev.style.visibility = i === 0 ? "hidden" : ""; next.style.visibility = i === SECS.length - 1 ? "hidden" : "";
+    reader.classList.add("on"); shade.classList.add("on"); reader.setAttribute("aria-hidden", "false"); document.body.classList.add("lock");
+    scroll.style.scrollBehavior = "auto"; scroll.scrollTop = 0; scroll.style.scrollBehavior = "";
+    if (anchor) {
+      const el = article.querySelector("#" + anchor);
+      if (el) setTimeout(() => { scroll.scrollTo({ top: el.offsetTop - 24 }); el.classList.add("found"); }, 340);
+    }
+    history.replaceState(null, "", "#" + (i + 1) + (anchor ? "-" + anchor : ""));
+  }
+  function close() {
+    reader.classList.remove("on"); shade.classList.remove("on"); reader.setAttribute("aria-hidden", "true"); document.body.classList.remove("lock");
+    history.replaceState(null, "", location.pathname); cur = -1;
+  }
+  function flip() {
+    const s = SECS[Math.floor(Math.random() * SECS.length)];
+    const n = md(s.explain).filter(b => b.t === "h2").length;
+    const k = 1 + Math.floor(Math.random() * n);
+    open(s.idx, "h" + k);
+    toast(`第 ${pad(s.idx + 1)} 篇`);
+  }
+  let tt;
+  function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 1800); }
+
+  const cover = document.getElementById("cover"), reader = document.getElementById("reader"), shade = document.getElementById("shade"),
+        article = document.getElementById("article"), scroll = document.getElementById("scroll"), where = document.getElementById("where"),
+        prev = document.getElementById("prev"), next = document.getElementById("next");
+  document.getElementById("close").addEventListener("click", close);
+  shade.addEventListener("click", close);
+  prev.addEventListener("click", () => cur > 0 && open(cur - 1));
+  next.addEventListener("click", () => cur < SECS.length - 1 && open(cur + 1));
+  document.addEventListener("keydown", e => {
+    if (cur < 0) return;
+    if (e.key === "Escape") close();
+    if (e.key === "ArrowRight" && cur < SECS.length - 1) open(cur + 1);
+    if (e.key === "ArrowLeft" && cur > 0) open(cur - 1);
+  });
+  renderCover();
+  const m = location.hash.match(/^#(\d+)(?:-(h\d+))?$/);
+  if (m && SECS[+m[1] - 1]) open(+m[1] - 1, m[2]);
+})();
+</script>
+</body>
+</html>
