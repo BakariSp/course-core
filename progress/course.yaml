@@ -232,7 +232,7 @@ subjects:
       - {where: SQLite WAL 模式扛不住 100 以上并发, concept: 事务、隔离级别、写锁}
     units:
       - {id: db-01-sqlbolt, title: SQLBolt 全部练习, sources: [{ref: sqlbolt}]}
-      - {id: db-02-index, title: 15-445 索引, sources: [{ref: cmu445, note: 索引}]}
+      - {id: db-02-index, title: 15-445 索引, sources: [{ref: cmu445, note: 索引}], requests: ["B+Tree 之前补一节（约 10 分钟）：二叉搜索树 → 树高 = 读几个节点 → 平衡树只解决「变歪」→ 磁盘按页读 → 多路 → B+Tree；红黑树一句话带过（它和 B 树同属 2-3-4 树那一族，一个给内存、一个给磁盘），不进术语表；加完这一节后整个单元控制在 180 分钟内，第 1、2 节各压到 20 分钟"]}
       - {id: db-03-txn, title: 15-445 事务与隔离级别, sources: [{ref: cmu445, note: 事务与隔离级别}]}
       - {id: db-04-cc, title: 15-445 并发控制, sources: [{ref: cmu445, note: 并发控制}]}
       - {id: db-05-recovery, title: 15-445 日志与恢复, sources: [{ref: cmu445, note: 日志与恢复}]}
