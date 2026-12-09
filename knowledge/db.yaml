@@ -267,3 +267,120 @@ nodes:
     - id: db.dml.update
       kind: required
       by: 20260928-190111-db-01-sqlbolt-r2
+  db.index.index:
+    title: index（索引）
+    desc: DBMS 额外维护的数据结构，用若干个属性的值（key）定位到一条记录所在的位置。
+    kind: concept
+    requires:
+    - id: db.relational.table
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.point_vs_range_query:
+    title: point query / range query
+    desc: 点查询给一个 key 问对应记录，范围查询给一个区间找出区间内的所有记录。
+    kind: concept
+    requires:
+    - id: db.index.index
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.hash_function:
+    title: hash function（哈希函数）
+    desc: 把任意长度的 key 算成一个定长整数的函数。
+    kind: term
+  db.index.hash_table:
+    title: hash table（哈希表）
+    desc: 不保序的关联数组，靠哈希函数算出 key 在表里的位置。
+    kind: concept
+    requires:
+    - id: db.index.hash_function
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.collision:
+    title: collision（碰撞）
+    desc: 两个不同的 key 经过同一个哈希函数算出相同的哈希值。
+    kind: concept
+    requires:
+    - id: db.index.hash_table
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.linear_probe:
+    title: linear probe hashing（线性探测哈希）
+    desc: 定长槽位数组的哈希表：hash mod n 定起点，被占就顺序往下扫。
+    kind: concept
+    requires:
+    - id: db.index.hash_table
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+    - id: db.index.collision
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.load_factor:
+    title: load factor（装载因子）
+    desc: 已被占用的槽位占全部槽位的比例。
+    kind: term
+    requires:
+    - id: db.index.linear_probe
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.tombstone:
+    title: tombstone（墓碑标记）
+    desc: 删除时留在槽位上的逻辑删除标记，让查找不会在这里误判。
+    kind: term
+    requires:
+    - id: db.index.linear_probe
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.hash_index:
+    title: hash index（哈希索引）
+    desc: 用哈希表实现的索引，只能做等值查找。
+    kind: concept
+    requires:
+    - id: db.index.index
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+    - id: db.index.hash_table
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.b_plus_tree:
+    title: B+Tree
+    desc: 有序的多路平衡树索引：内部节点只指路，叶子层按 key 顺序连成链表。
+    kind: concept
+    requires:
+    - id: db.index.index
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.leaf_scan:
+    title: leaf scan（叶层扫描）
+    desc: 顺着叶层的 sibling pointer 从左到右扫一遍叶节点。
+    kind: concept
+    requires:
+    - id: db.index.b_plus_tree
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.b_plus_tree_split_merge:
+    title: split / merge / sibling stealing
+    desc: B+Tree 插入时节点放不下就分裂，删除时节点不足半满就合并或向兄弟借 key。
+    kind: concept
+    requires:
+    - id: db.index.b_plus_tree
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+  db.index.latch:
+    title: latch（闩锁）
+    desc: DBMS 内部保护数据结构的轻量同步原语，只有 read / write 两种模式。
+    kind: concept
+    requires:
+    - id: db.index.b_plus_tree
+      kind: helpful
+      by: 20261009-180330-db-02-index-r1
+  db.index.latch_crabbing:
+    title: latch crabbing / latch coupling（闩锁抓取）
+    desc: 树结构自上而下的加锁协议：先父后子，确认子节点安全后放开父节点的 latch。
+    kind: concept
+    requires:
+    - id: db.index.b_plus_tree
+      kind: required
+      by: 20261009-180330-db-02-index-r1
+    - id: db.index.latch
+      kind: required
+      by: 20261009-180330-db-02-index-r1
